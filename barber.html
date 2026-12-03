@@ -10,6 +10,10 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:Tajawal,system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
 a{color:var(--g1)}
+html{scrollbar-width:none;overscroll-behavior:none}::-webkit-scrollbar{display:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,select{-webkit-user-select:text;user-select:text}
+.sk{height:90px;border-radius:18px;margin:12px 0;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:sk 1.2s infinite}@keyframes sk{to{background-position:-200% 0}}
+.card,.btn,.chip{transition:transform .12s}.card:active,.btn:active,.chip:active{transform:scale(.98)}
 .app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
 .hdr{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;background:rgba(12,10,7,.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--bd)}
 .hdr h1{font-size:17px;margin:0;flex:1;line-height:1.3}.hdr small{display:block;color:var(--mu);font-weight:400;font-size:12px}
@@ -32,6 +36,7 @@ h2{font-size:16px;margin:18px 0 8px}
 .chip.x{opacity:.35;pointer-events:none;text-decoration:line-through}
 .bd{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(236,200,114,.14);color:var(--g1);margin-inline-end:4px}
 .bd.ok{background:rgba(79,191,127,.14);color:var(--ok)}
+.bd.er{background:rgba(224,88,74,.14);color:var(--er)}
 .mu{color:var(--mu);font-size:13px}
 .it{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bd)}.it:last-child{border:0}.it>div{flex:1}
 .seg{display:flex;background:var(--s2);border-radius:14px;padding:4px;margin-bottom:12px}
@@ -56,7 +61,7 @@ h2{font-size:16px;margin:18px 0 8px}
 <title>تطبيق الحلاق</title>
 </head>
 <body>
-<div id="app"><p class="empty">جاري التحميل…</p></div>
+<div id="app"><div class="pg" style="padding-top:80px"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
 <div id="t"></div>
 <script>
 const DB='https://halk-64ee9-default-rtdb.europe-west1.firebasedatabase.app';
@@ -65,7 +70,8 @@ const $=s=>document.querySelector(s),val=i=>($('#'+i)||{}).value||'',app=$('#app
 const api=(p,m='GET',b)=>fetch(DB+'/'+p+'.json',{method:m,headers:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}).then(r=>{if(!r.ok)throw 0;return r.json()});
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const toast=m=>{const t=$('#t');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)};
-const sv=(k,v)=>{try{return v===undefined?localStorage.getItem(k):v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(x){}};
+const sv=(k,v)=>{try{if(k==='ph'&&v!==undefined&&window.Android)Android.setUser(v||'');return v===undefined?localStorage.getItem(k):v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(x){}};
+try{if(window.Android&&localStorage.getItem('ph'))Android.setUser(localStorage.getItem('ph'))}catch(x){}
 const now=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())};
 const today=()=>now().slice(0,10);
 const bid=(b,s)=>b+'_'+s.replace(/\W/g,'_');
@@ -102,10 +108,10 @@ async function auth(kind,m,extra){
 document.addEventListener('click',async x=>{const t=x.target.closest('[data-a]');if(!t)return;
   if(t.dataset.a==='mode'){const p=val('ph'),n=val('nm');mode=t.dataset.v;render();$('#ph').value=p;return}
   try{await act(t.dataset.a,t.dataset.v)}catch(err){toast('تعذّر الاتصال بالسيرفر')}});
-let ph=sv('ph'),me=null,books=[],tab='h',selD=today();
+let ph=sv('ph'),me=null,books=[],tab='h',selD=today(),rats=[];
 const TABS=[['h','الرئيسية','🏠'],['s','الخدمات','✂️'],['t','المواعيد','🕒'],['p','حسابي','👤']];
 async function load(){if(!ph)return render();me=await api('barbers/'+ph);if(!me){ph=null;sv('ph',null);return render()}
-  const b=await api('bookings')||{};books=Object.entries(b).filter(([k,v])=>v.barberId===ph).map(([k,v])=>({...v,id:k})).sort((a,b)=>a.slot<b.slot?-1:1);render()}
+  const b=await api('bookings')||{};books=Object.entries(b).filter(([k,v])=>v.barberId===ph&&v.status!=='cancelled').map(([k,v])=>({...v,id:k})).sort((a,b)=>a.slot<b.slot?-1:1);rats=Object.values(await api('ratings')||{}).filter(x=>x.barberId===ph);render()}
 const save=async p=>{me={...me,...p};await api('barbers/'+ph,'PUT',me);render()};
 function render(){
   if(!ph)return app.innerHTML=authScreen('لوحة الحلاق — أدر أسعارك ومواعيدك','customer.html','أريد الحجز كزبون — افتح تطبيق الزبون');
@@ -113,8 +119,8 @@ function render(){
   let b='';
   if(tab==='h'){const up=books.filter(k=>k.slot>=now()),td=up.filter(k=>k.slot.startsWith(today())),fr=(me.slots||[]).filter(s=>s>=now()&&!books.some(k=>k.slot===s));
     b=`${(!me.shop||!(me.services||[]).length)?`<div class="hero"><h2>أكمل ملفك 👋</h2><div class="mu">أضف اسم الصالون والخدمات والأسعار ليظهر للزبائن</div><button class="btn sm" style="margin-top:10px" data-a="tab" data-v="p">ابدأ</button></div>`:''}
-    <div class="stats"><div class="stat"><b>${td.length}</b><span class="mu">حجوزات اليوم</span></div><div class="stat"><b>${up.length}</b><span class="mu">حجوزات قادمة</span></div><div class="stat"><b>${fr.length}</b><span class="mu">مواعيد شاغرة</span></div><div class="stat"><b>${up.reduce((s,k)=>s+(+k.price||0),0)}</b><span class="mu">إيراد متوقع</span></div></div>
-    <h2>الحجوزات القادمة</h2>`+(up.length?up.map(k=>`<div class="card"><div class="it" style="padding:0;border:0"><div class="av">${e(ini(k.customerName))}</div><div><b>${e(k.customerName)}</b><div class="mu">${e(k.service)}</div></div><b style="color:var(--g1)">${e(k.price)}</b></div><div class="mu" style="margin:8px 0">📅 ${fmtD(k.slot)} · ⏰ ${fmtT(k.slot)}</div><a class="btn sm" href="tel:${e(k.phone)}">📞 اتصال</a> <button class="btn d sm" data-a="cancel" data-v="${e(k.id)}">إلغاء</button></div>`).join(''):'<div class="empty">📭<br>لا توجد حجوزات قادمة</div>')}
+    <div class="stats"><div class="stat"><b>${td.length}</b><span class="mu">حجوزات اليوم</span></div><div class="stat"><b>${up.length}</b><span class="mu">حجوزات قادمة</span></div><div class="stat"><b>${fr.length}</b><span class="mu">مواعيد شاغرة</span></div><div class="stat"><b>${up.reduce((s,k)=>s+(+k.price||0),0)}</b><span class="mu">إيراد متوقع</span></div><div class="stat"><b>${rats.length?(rats.reduce((s,x)=>s+x.stars,0)/rats.length).toFixed(1)+" ★":"—"}</b><span class="mu">التقييم (${rats.length})</span></div><div class="stat"><b>${books.filter(k=>k.status==="done").length}</b><span class="mu">حلاقات مكتملة</span></div></div>
+    <h2>الحجوزات القادمة</h2>`+(up.length?up.map(k=>`<div class="card"><div class="it" style="padding:0;border:0"><div class="av">${e(ini(k.customerName))}</div><div><b>${e(k.customerName)}</b><div class="mu">${e(k.service)}</div></div><b style="color:var(--g1)">${e(k.price)}</b></div><div class="mu" style="margin:8px 0">📅 ${fmtD(k.slot)} · ⏰ ${fmtT(k.slot)}</div><a class="btn sm" href="tel:${e(k.phone)}">📞 اتصال</a> <button class="btn d sm" data-a="cancel" data-v="${e(k.id)}">إلغاء</button></div>`).join(''):'<div class="empty">📭<br>لا توجد حجوزات قادمة</div>')+(rats.length?'<h2>آخر التقييمات</h2>'+rats.slice().sort((x,y)=>y.ts-x.ts).slice(0,5).map(x=>`<div class="card"><b style="color:var(--g1)">${'★'.repeat(x.stars)}</b> <span class="mu">${e(x.customerName)}</span><div>${e(x.comment)}</div></div>`).join(''):'')}
   else if(tab==='s'){const sv_=me.services||[],of=me.offers||[];
     b=`<h2>الخدمات والأسعار</h2><div class="card">${sv_.length?sv_.map((s,i)=>`<div class="it"><div><b>${e(s.n)}</b> ${s.vip?'<span class="bd">VIP</span>':''}</div><b style="color:var(--g1)">${e(s.p)}</b><button class="btn d sm" data-a="delsv" data-v="${i}">حذف</button></div>`).join(''):'<div class="mu">لا توجد خدمات</div>'}</div>
     <div class="card"><input class="inp" id="sn" placeholder="اسم الخدمة (مثلاً: قصة VIP)"><div class="row"><input class="inp" id="sp" type="number" placeholder="السعر" inputmode="numeric"><select class="inp" id="sv"><option value="">عادية</option><option value="1">VIP</option></select></div><button class="btn" data-a="addsv">+ إضافة خدمة</button></div>
@@ -134,7 +140,7 @@ async function act(a,v){const b=me||{};
   if(a==='login'||a==='signup'){const p=await auth('barbers',a,{shop:'',city:''});if(p){ph=p;await load()}}
   else if(a==='out'){ph=null;me=null;sv('ph',null);render()}
   else if(a==='tab'){tab=v;render();scrollTo(0,0)}
-  else if(a==='cancel'){if(!confirm('إلغاء الحجز؟'))return;await api('bookings/'+v,'DELETE');toast('تم الإلغاء');load()}
+  else if(a==='cancel'){if(!confirm('إلغاء الحجز؟'))return;await api('bookings/'+v,'PATCH',{status:'cancelled'});toast('تم الإلغاء');load()}
   else if(a==='shop')save({shop:val('shop').trim(),city:val('city').trim()}).then(()=>toast('تم الحفظ ✅'));
   else if(a==='addsv'){const n=val('sn').trim(),p=+val('sp');if(!n||!p)return toast('اكتب الاسم والسعر');save({services:[...(b.services||[]),{n,p,vip:!!val('sv')}]})}
   else if(a==='delsv')save({services:(b.services||[]).filter((_,i)=>i!==+v)});
