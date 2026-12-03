@@ -80,6 +80,7 @@ const price=(b,p)=>{const d=disc(b);return d?Math.round(p*(100-d)/100):p};
 const fmtD=s=>s.slice(0,10)===today()?'اليوم':new Date(s.slice(0,10)+'T00:00').toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'});
 const fmtT=s=>{let[h,m]=s.slice(11,16).split(':').map(Number);const a=h<12?'ص':'م';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+a};
 const ini=n=>[...(n||'?')][0];
+const blocked=()=>`<div class="auth"><div class="logo">🚫</div><h1 style="margin:0">الحساب موقوف</h1><p class="mu">تم إيقاف هذا الحساب من الإدارة. للاستفسار تواصل مع الإدارة.</p><button class="btn g" data-a="out">تسجيل الخروج</button></div>`;
 let mode='login';
 const shell=(title,sub,body,tabs,cur,name)=>`<div class="app"><div class="hdr"><div class="av">${e(ini(name))}</div><h1>${title}<small>${sub}</small></h1></div><div class="pg">${body}</div></div><div class="nav"><div>${tabs.map(t=>`<button class="${cur===t[0]?'on':''}" data-a="tab" data-v="${t[0]}"><span>${t[2]}</span>${t[1]}</button>`).join('')}</div></div>`;
 const authScreen=(sub,href,txt)=>`<div class="auth"><div class="logo">✂</div><h1 style="margin:0;font-size:26px">HLAK</h1><p class="mu" style="margin:4px 0 18px">${sub}</p>
@@ -112,10 +113,11 @@ let ph=sv('ph'),me=null,books=[],tab='h',selD=today(),rats=[];
 const TABS=[['h','الرئيسية','🏠'],['s','الخدمات','✂️'],['t','المواعيد','🕒'],['p','حسابي','👤']];
 async function load(){if(!ph)return render();me=await api('barbers/'+ph);if(!me){ph=null;sv('ph',null);return render()}
   const b=await api('bookings')||{};books=Object.entries(b).filter(([k,v])=>v.barberId===ph&&v.status!=='cancelled').map(([k,v])=>({...v,id:k})).sort((a,b)=>a.slot<b.slot?-1:1);rats=Object.values(await api('ratings')||{}).filter(x=>x.barberId===ph);render()}
-const save=async p=>{me={...me,...p};await api('barbers/'+ph,'PUT',me);render()};
+const save=async p=>{me={...me,...p};await api('barbers/'+ph,'PATCH',p);render()};
 function render(){
   if(!ph)return app.innerHTML=authScreen('لوحة الحلاق — أدر أسعارك ومواعيدك','customer.html','أريد الحجز كزبون — افتح تطبيق الزبون');
   if(!me)return;
+  if(me.banned)return app.innerHTML=blocked();
   let b='';
   if(tab==='h'){const up=books.filter(k=>k.slot>=now()),td=up.filter(k=>k.slot.startsWith(today())),fr=(me.slots||[]).filter(s=>s>=now()&&!books.some(k=>k.slot===s));
     b=`${(!me.shop||!(me.services||[]).length)?`<div class="hero"><h2>أكمل ملفك 👋</h2><div class="mu">أضف اسم الصالون والخدمات والأسعار ليظهر للزبائن</div><button class="btn sm" style="margin-top:10px" data-a="tab" data-v="p">ابدأ</button></div>`:''}
@@ -149,6 +151,7 @@ async function act(a,v){const b=me||{};
   else if(a==='tog'){const l=b.slots||[];save({slots:l.includes(v)?l.filter(s=>s!==v):[...l,v]})}
   else if(a==='addsl'){const t=val('st');if(!t)return toast('اختر الوقت');const s=selD+' '+t;if((b.slots||[]).includes(s))return;save({slots:[...(b.slots||[]),s]})}
 }
+window.goBack=()=>{if(ph&&tab!=='h'){tab='h';render();return true}return false};
 setInterval(()=>{if(ph&&!document.activeElement.matches('input,select'))load().catch(()=>{})},8000);
 load().catch(()=>app.innerHTML='<div class="empty">تعذّر الاتصال بقاعدة البيانات</div>');
 </script>

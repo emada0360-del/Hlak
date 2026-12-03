@@ -80,6 +80,7 @@ const price=(b,p)=>{const d=disc(b);return d?Math.round(p*(100-d)/100):p};
 const fmtD=s=>s.slice(0,10)===today()?'اليوم':new Date(s.slice(0,10)+'T00:00').toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'});
 const fmtT=s=>{let[h,m]=s.slice(11,16).split(':').map(Number);const a=h<12?'ص':'م';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+a};
 const ini=n=>[...(n||'?')][0];
+const blocked=()=>`<div class="auth"><div class="logo">🚫</div><h1 style="margin:0">الحساب موقوف</h1><p class="mu">تم إيقاف هذا الحساب من الإدارة. للاستفسار تواصل مع الإدارة.</p><button class="btn g" data-a="out">تسجيل الخروج</button></div>`;
 let mode='login';
 const shell=(title,sub,body,tabs,cur,name)=>`<div class="app"><div class="hdr"><div class="av">${e(ini(name))}</div><h1>${title}<small>${sub}</small></h1></div><div class="pg">${body}</div></div><div class="nav"><div>${tabs.map(t=>`<button class="${cur===t[0]?'on':''}" data-a="tab" data-v="${t[0]}"><span>${t[2]}</span>${t[1]}</button>`).join('')}</div></div>`;
 const authScreen=(sub,href,txt)=>`<div class="auth"><div class="logo">✂</div><h1 style="margin:0;font-size:26px">HLAK</h1><p class="mu" style="margin:4px 0 18px">${sub}</p>
@@ -122,6 +123,7 @@ const minP=b=>{const p=(b.services||[]).map(s=>price(b,+s.p));return p.length?Ma
 function render(){
   if(!ph)return app.innerHTML=authScreen('احجز قصتك عند أفضل الحلاقين','barber.html','هل أنت حلاق؟ افتح تطبيق الحلاق');
   if(!me)return;
+  if(me.banned)return app.innerHTML=blocked();
   if(selB)return detail();
   const mine=books.filter(k=>k.customerId===ph&&k.status!=='cancelled').sort((a,b)=>a.slot<b.slot?-1:1);
   let b='';
@@ -133,9 +135,9 @@ function render(){
   else b=`<div class="card"><b>${e(me.name)}</b><div class="mu">${e(me.phone)}</div></div><a class="btn g" href="barber.html" style="margin:10px 0">أنا حلاق — افتح تطبيق الحلاق</a><button class="btn d" data-a="out">تسجيل الخروج</button>`;
   app.innerHTML=shell('أهلاً '+e(me.name),'احجز موعدك',b,TABS,tab,me.name);
 }
-const bk=(k,c)=>{const r=rats.find(x=>x.id===k.id);return `<div class="card"><div class="it" style="padding:0;border:0"><div><b>${e(k.barberName)}</b><div class="mu">${e(k.service)}</div></div><b style="color:var(--g1)">${e(k.price)}</b></div><div class="mu" style="margin:8px 0">📅 ${fmtD(k.slot)} · ⏰ ${fmtT(k.slot)}</div>${c?`<button class="btn d sm" data-a="cancel" data-v="${e(k.id)}">إلغاء الحجز</button>`:r?`<div><b style="color:var(--g1)">${'★'.repeat(r.stars)}</b> <span class="mu">${e(r.comment)}</span></div>`:rid===k.id?`<div>${[1,2,3,4,5].map(i=>`<span data-a="star" data-v="${i}" style="font-size:30px;cursor:pointer;color:${i<=rs?'var(--g1)':'var(--bd)'}">★</span>`).join('')}</div><input class="inp" id="rc" placeholder="اكتب رأيك (اختياري)" value="${e(rcm)}"><button class="btn sm" data-a="send" data-v="${e(k.id)}">إرسال التقييم</button>`:`<button class="btn sm" data-a="rate" data-v="${e(k.id)}">⭐ أكملت الحلاقة — قيّم</button>`}</div>`};
+const bk=(k,c)=>{const r=rats.find(x=>x.id===k.id);return `<div class="card"><div class="it" style="padding:0;border:0"><div><b>${e(k.barberName)}</b><div class="mu">${e(k.service)}</div></div><b style="color:var(--g1)">${e(k.price)}</b></div><div class="mu" style="margin:8px 0">📅 ${fmtD(k.slot)} · ⏰ ${fmtT(k.slot)}</div>${(()=>{const bb=barbers.find(x=>x.id===k.barberId);return bb&&bb.lat!=null?`<a class="btn g sm" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${bb.lat},${bb.lng}">📍 الموقع</a> `:''})()}${c?`<button class="btn d sm" data-a="cancel" data-v="${e(k.id)}">إلغاء الحجز</button>`:r?`<div><b style="color:var(--g1)">${'★'.repeat(r.stars)}</b> <span class="mu">${e(r.comment)}</span></div>`:rid===k.id?`<div>${[1,2,3,4,5].map(i=>`<span data-a="star" data-v="${i}" style="font-size:30px;cursor:pointer;color:${i<=rs?'var(--g1)':'var(--bd)'}">★</span>`).join('')}</div><input class="inp" id="rc" placeholder="اكتب رأيك (اختياري)" value="${e(rcm)}"><button class="btn sm" data-a="send" data-v="${e(k.id)}">إرسال التقييم</button>`:`<button class="btn sm" data-a="rate" data-v="${e(k.id)}">⭐ أكملت الحلاقة — قيّم</button>`}</div>`};
 function list(){
-  const l=barbers.filter(b=>[b.shop,b.name,b.city].some(x=>(x||'').includes(q))&&(flt==='all'||(flt==='vip'&&hasVip(b))||(flt==='off'&&disc(b))));
+  const l=barbers.filter(b=>!b.banned&&[b.shop,b.name,b.city].some(x=>(x||'').includes(q))&&(flt==='all'||(flt==='vip'&&hasVip(b))||(flt==='off'&&disc(b))));
   return l.length?l.map(b=>{const f=free(b),m=minP(b);return `<div class="card" data-a="open" data-v="${e(b.id)}" style="cursor:pointer;padding:0;overflow:hidden">${ph0(b.id)?`<img src="${ph0(b.id)}" style="width:100%;height:140px;object-fit:cover;display:block">`:''}<div style="padding:16px"><div class="it" style="padding:0;border:0"><div class="av">${e(ini(b.shop||b.name))}</div><div><b>${e(b.shop||b.name)}</b><div class="mu">📍 ${e(b.city||'—')}</div></div>${m!=null?`<div style="text-align:left"><div class="mu">يبدأ من</div><b style="color:var(--g1)">${m}</b></div>`:''}</div>
   <div style="margin-top:10px">${hasVip(b)?'<span class="bd">VIP</span>':''}${star(b)}${disc(b)?`<span class="bd ok">خصم ${disc(b)}%</span>`:''}<span class="mu">${f.length?f.length+' موعد · أقرب: '+fmtD(f[0])+' '+fmtT(f[0]):'لا مواعيد حالياً'}</span></div></div></div>`}).join(''):'<div class="empty">✂️<br>لا يوجد حلاقون مطابقون</div>'}
 function detail(){const b=barbers.find(x=>x.id===selB);if(!b){selB=null;return render()}
@@ -144,7 +146,7 @@ function detail(){const b=barbers.find(x=>x.id===selB);if(!b){selB=null;return r
   app.innerHTML=`<div class="app"><div class="hdr"><button class="btn g sm" data-a="back">→</button><h1>${e(b.shop||b.name)}<small>📍 ${e(b.city||'—')} · ${e(b.phone)}</small></h1></div><div class="pg">
   ${((photos&&photos[b.id])||[]).length?`<div style="display:flex;gap:8px;overflow-x:auto;margin:12px 0">${photos[b.id].map(u=>`<img src="${u}" style="height:150px;border-radius:14px;flex:none">`).join('')}</div>`:''}${star(b)}
   ${(b.offers||[]).map(o=>`<div class="card" style="border-color:#2f5a42;background:rgba(79,191,127,.08)">🎁 <b>${e(o.t)}</b> — خصم ${e(o.pct)}%</div>`).join('')}
-  <h2>1. اختر الخدمة</h2>${sv_.length?sv_.map((x,i)=>`<div class="sel ${selS===i?'on':''}" data-a="svc" data-v="${i}"><div><b>${e(x.n)}</b> ${x.vip?'<span class="bd">VIP</span>':''}</div><div style="text-align:left">${disc(b)?`<s class="mu">${e(x.p)}</s> `:''}<b style="color:var(--g1)">${price(b,+x.p)}</b></div></div>`).join(''):'<div class="empty">لم يضف الحلاق خدمات بعد</div>'}
+  ${b.lat!=null?`<a class="btn g" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}" style="margin:8px 0">📍 موقع المحل على الخريطة</a>`:''}<h2>1. اختر الخدمة</h2>${sv_.length?sv_.map((x,i)=>`<div class="sel ${selS===i?'on':''}" data-a="svc" data-v="${i}"><div><b>${e(x.n)}</b> ${x.vip?'<span class="bd">VIP</span>':''}</div><div style="text-align:left">${disc(b)?`<s class="mu">${e(x.p)}</s> `:''}<b style="color:var(--g1)">${price(b,+x.p)}</b></div></div>`).join(''):'<div class="empty">لم يضف الحلاق خدمات بعد</div>'}
   <h2>2. اختر الموعد</h2>${sl.length?Object.keys(g).map(d=>`<div class="mu" style="margin-top:8px">${fmtD(d+' 00:00')}</div>${g[d].map(t=>`<span class="chip ${selT===t?'on':''}" data-a="slot" data-v="${e(t)}">${fmtT(t)}</span>`).join('')}`).join(''):'<div class="empty">لا توجد مواعيد شاغرة حالياً</div>'}
   ${rats.filter(x=>x.barberId===b.id).length?'<h2>آراء الزبائن</h2>'+rats.filter(x=>x.barberId===b.id).sort((x,y)=>y.ts-x.ts).slice(0,5).map(x=>`<div class="card"><b style="color:var(--g1)">${'★'.repeat(x.stars)}</b> <span class="mu">${e(x.customerName)}</span><div>${e(x.comment)}</div></div>`).join(''):''}<div style="height:80px"></div></div></div><div class="sticky"><div><div style="flex:1"><div class="mu">الإجمالي</div><b>${s?price(b,+s.p):'—'}</b></div><button class="btn" style="flex:2" data-a="book">تأكيد الحجز</button></div></div>`}
 document.addEventListener('input',x=>{if(x.target.id==='q'){q=x.target.value;$('#ls').innerHTML=list()}});
@@ -162,11 +164,12 @@ async function act(a,v){
   else if(a==='star'){rcm=val('rc');rs=+v;render()}
   else if(a==='send'){const k=books.find(x=>x.id===v);await api('ratings/'+v,'PUT',{barberId:k.barberId,customerId:ph,customerName:me.name,stars:rs,comment:val('rc').trim().slice(0,200),ts:Date.now()});await api('bookings/'+v,'PATCH',{status:'done'});rid=null;toast('شكراً لتقييمك ⭐');load()}
   else if(a==='book'){const b=barbers.find(k=>k.id===selB),s=(b.services||[])[selS];
-    if(!s||!selT)return toast('اختر الخدمة والموعد');
+    if(b.banned)return toast('هذا الحلاق غير متاح');if(!s||!selT)return toast('اختر الخدمة والموعد');
     const id=bid(selB,selT);const ex=await api('bookings/'+id);if(ex&&ex.status!=='cancelled'){await load();return toast('الموعد انحجز، اختر غيره')}
     await api('bookings/'+id,'PUT',{barberId:selB,barberName:b.shop||b.name,customerId:ph,customerName:me.name,phone:ph,slot:selT,service:s.n,price:price(b,+s.p)});
     selB=null;tab='b';toast('تم الحجز ✅');await load()}
 }
+window.goBack=()=>{if(!ph)return false;if(selB){selB=null;render();return true}if(tab!=='h'){tab='h';render();return true}return false};
 setInterval(()=>{if(ph&&!selB&&!document.activeElement.matches('input'))load().catch(()=>{})},10000);
 load().catch(()=>app.innerHTML='<div class="empty">تعذّر الاتصال بقاعدة البيانات</div>');
 </script>
