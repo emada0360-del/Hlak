@@ -110,7 +110,7 @@ document.addEventListener('click',async x=>{const t=x.target.closest('[data-a]')
   if(t.dataset.a==='mode'){const p=val('ph'),n=val('nm');mode=t.dataset.v;render();$('#ph').value=p;return}
   try{await act(t.dataset.a,t.dataset.v)}catch(err){toast('تعذّر الاتصال بالسيرفر')}});
 const APPNAME='تطبيق الحلاق';
-let ph=sv('ph'),me=null,books=[],tab='h',selD=today(),rats=[];
+let ph=sv('ph'),me=null,books=[],tab='h',selD=today(),rats=[];const cust=new Set();
 const TABS=[['h','الرئيسية','🏠'],['s','الخدمات','✂️'],['t','المواعيد','🕒'],['p','حسابي','👤']];
 async function load(){if(!ph)return render();me=await api('barbers/'+ph);if(!me){ph=null;sv('ph',null);return render()}
   me.banned=!!(await api('bans/barbers/'+ph));
@@ -131,6 +131,7 @@ function render(){
     <h2>العروض والخصومات</h2><div class="card">${of.length?of.map((o,i)=>`<div class="it"><div>🎁 <b>${e(o.t)}</b></div><span class="bd ok">${e(o.pct)}%</span><button class="btn d sm" data-a="delof" data-v="${i}">حذف</button></div>`).join(''):'<div class="mu">لا توجد عروض (أعلى خصم ينطبق على كل الأسعار)</div>'}</div>
     <div class="card"><input class="inp" id="ot" placeholder="نص العرض (مثلاً: خصم الجمعة)"><input class="inp" id="op" type="number" placeholder="نسبة الخصم %" inputmode="numeric"><button class="btn" data-a="addof">+ إضافة عرض</button></div>`}
   else if(tab==='t'){const H=[];for(let h=9;h<=23;h++)H.push(String(h).padStart(2,'0')+':00');
+    (me.slots||[]).forEach(s=>{if(s.startsWith(selD)&&!H.includes(s.slice(11,16)))cust.add(s)});cust.forEach(s=>{if(s.startsWith(selD)&&!H.includes(s.slice(11,16)))H.push(s.slice(11,16))});H.sort();
     b=`<h2>حدد الأوقات المتاحة</h2><div class="card"><input class="inp" type="date" id="sd" value="${selD}" min="${today()}" data-a="dt"><div class="mu" style="margin:6px 0">اضغط على الوقت لإضافته أو حذفه</div>
     ${H.map(h=>{const s=selD+' '+h,bk_=books.some(k=>k.slot===s),on=(me.slots||[]).includes(s);return `<span class="chip ${on?'on':''} ${bk_?'x':''}" data-a="tog" data-v="${s}">${fmtT(s)}</span>`}).join('')}
     <div class="row" style="margin-top:10px"><input class="inp" type="time" id="st"><button class="btn sm" style="flex:none;align-self:center" data-a="addsl">+ وقت مخصص</button></div></div>
@@ -151,7 +152,7 @@ async function act(a,v){const b=me||{};
   else if(a==='addof'){const t=val('ot').trim(),pct=+val('op');if(!t||!pct||pct>90)return toast('اكتب العرض ونسبة بين 1 و90');save({offers:[...(b.offers||[]),{t,pct}]})}
   else if(a==='delof')save({offers:(b.offers||[]).filter((_,i)=>i!==+v)});
   else if(a==='tog'){const l=b.slots||[];save({slots:l.includes(v)?l.filter(s=>s!==v):[...l,v]})}
-  else if(a==='addsl'){const t=val('st');if(!t)return toast('اختر الوقت');const s=selD+' '+t;if((b.slots||[]).includes(s))return;save({slots:[...(b.slots||[]),s]})}
+  else if(a==='addsl'){const t=val('st');if(!t)return toast('اختر الوقت');const s=selD+' '+t;cust.add(s);if((b.slots||[]).includes(s))return;save({slots:[...(b.slots||[]),s]})}
 }
 window.goBack=()=>{if(ph&&tab!=='h'){tab='h';render();return true}return false};
 setInterval(()=>{if(ph&&!document.activeElement.matches('input,select'))load().catch(()=>{})},8000);
