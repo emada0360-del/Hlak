@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "827900991264",
+    "firebase_url": "https://halk-64ee9-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "halk-64ee9",
+    "storage_bucket": "halk-64ee9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:827900991264:android:5ff75b8f040417b8532945",
+        "android_client_info": {
+          "package_name": "com.halak.barber"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAjgb2cY-97QiVuCqcTE9bW3x-Pgk7JMf0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
