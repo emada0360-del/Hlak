@@ -1,4 +1,4 @@
-name: Build APKs
+name: Build signed APKs
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -9,12 +9,19 @@ jobs:
         with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v3
         with: {gradle-version: 8.7}
-      - run: |
+      - name: Build
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
           unzip -q android-project.zip
           cp barber.html android/app/src/barber/assets/app.html
           cp customer.html android/app/src/customer/assets/app.html
-          cd android && gradle assembleDebug --no-daemon
+          cp google-services-barber.json android/app/src/barber/google-services.json
+          cp google-services-customer.json android/app/src/customer/google-services.json
+          openssl enc -d -aes-256-cbc -pbkdf2 -in halak.jks.enc -out "$GITHUB_WORKSPACE/halak.jks" -pass env:KS_PASS
+          cd android
+          KS_PATH="$GITHUB_WORKSPACE/halak.jks" KS_ALIAS=halak gradle assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: apks
+          name: signed-apks
           path: android/app/build/outputs/apk/**/*.apk
