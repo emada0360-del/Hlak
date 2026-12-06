@@ -171,7 +171,7 @@ async function act(a,v){
   else if(a==='back'){selB=null;render();scrollTo(0,0)}
   else if(a==='svc'){selS=+v;render()}
   else if(a==='slot'){selT=v;render()}
-  else if(a==='cancel'){if(!confirm('إلغاء الحجز؟'))return;await api('bookings/'+v,'PATCH',{status:'cancelled'});toast('تم الإلغاء');load()}
+  else if(a==='cancel'){if(!confirm('إلغاء الحجز؟'))return;await api('bookings/'+v,'PATCH',{status:'cancelled',by:'customer'});toast('تم الإلغاء');load()}
   else if(a==='rate'){rid=v;rs=5;rcm='';render()}
   else if(a==='star'){rcm=val('rc');rs=+v;render()}
   else if(a==='send'){const k=books.find(x=>x.id===v);await api('ratings/'+v,'PUT',{barberId:k.barberId,customerId:ph,customerName:me.name,stars:rs,comment:val('rc').trim().slice(0,200),ts:Date.now()});await api('bookings/'+v,'PATCH',{status:'done'});rid=null;toast('شكراً لتقييمك ⭐');load()}

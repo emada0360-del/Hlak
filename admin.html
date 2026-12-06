@@ -176,7 +176,7 @@ async function act(a,v){
   else if(a==='out'){TOK=null;sv('rt',null);render()}
   else if(a==='tab'){tab=v;ed=null;render();scrollTo(0,0)}
   else if(a==='fs'){fs=v;render()}
-  else if(a==='cx'){if(!confirm('إلغاء هذا الحجز؟'))return;await api('bookings/'+v,'PATCH',{status:'cancelled'});load()}
+  else if(a==='cx'){if(!confirm('إلغاء هذا الحجز؟'))return;await api('bookings/'+v,'PATCH',{status:'cancelled',by:'admin'});load()}
   else if(a==='delk'){if(!confirm('حذف الحجز نهائياً؟'))return;await api('bookings/'+v,'DELETE');load()}
   else if(a==='delr'){if(!confirm('حذف التقييم؟'))return;await api('ratings/'+v,'DELETE');load()}
   else if(a==='banb'||a==='banc'){const col=a==='banb'?'barbers':'customers',cur=D.bn[col][v];if(!confirm(cur?'رفع الحظر عن هذا الحساب؟':'إيقاف وحظر هذا الحساب؟'))return;await api('bans/'+col+'/'+v,cur?'DELETE':'PUT',cur?undefined:true);toast(cur?'تم التفعيل':'تم الإيقاف');load()}
@@ -199,7 +199,7 @@ async function act(a,v){
     if(!confirm('حذف حساب '+(o?o.name:id)+' نهائياً؟ سيتم إلغاء حجوزاته القادمة، ولا يمكن التراجع.'))return;
     toast('جاري الحذف…');
     const mine=D.k.filter(b=>(isB?b.barberId:b.customerId)===id&&b.status!=='cancelled'&&b.status!=='done'&&b.slot>=now());
-    await Promise.all(mine.map(b=>api('bookings/'+b.id,'PATCH',{status:'cancelled'})));
+    await Promise.all(mine.map(b=>api('bookings/'+b.id,'PATCH',{status:'cancelled',by:'admin'})));
     const col=isB?'barbers':'customers',t=[api(col+'/'+id,'DELETE'),api('bans/'+col+'/'+id,'DELETE'),api('tokens/'+(isB?'barber':'customer')+'/'+id,'DELETE')];
     if(isB){t.push(api('photos/'+id,'DELETE'),api('locations/'+id,'DELETE'));D.r.filter(r=>r.barberId===id).forEach(r=>t.push(api('ratings/'+r.id,'DELETE')))}
     if(!(isB?D.c:D.b).some(x=>x.id===id)){t.push(api('auth/users/'+id,'DELETE'));if(o&&o.dev)t.push(api('devices/'+o.dev,'DELETE'))}

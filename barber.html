@@ -155,7 +155,7 @@ async function act(a,v){const b=me||{};
   else if(a==='out'){ph=null;me=null;sv('ph',null);render()}
   else if(a==='bgset'){try{Android.openSettings()}catch(e){}}
   else if(a==='tab'){tab=v;render();scrollTo(0,0)}
-  else if(a==='cancel'){if(!confirm('إلغاء الحجز؟'))return;await api('bookings/'+v,'PATCH',{status:'cancelled'});toast('تم الإلغاء');load()}
+  else if(a==='cancel'){if(!confirm('إلغاء الحجز؟'))return;await api('bookings/'+v,'PATCH',{status:'cancelled',by:'barber'});toast('تم الإلغاء');load()}
   else if(a==='shop')save({shop:val('shop').trim(),city:val('city').trim()}).then(()=>toast('تم الحفظ ✅'));
   else if(a==='addsv'){const n=val('sn').trim(),p=+val('sp');if(!n||!p)return toast('اكتب الاسم والسعر');save({services:[...(b.services||[]),{n,p,vip:!!val('sv')}]})}
   else if(a==='delsv')save({services:(b.services||[]).filter((_,i)=>i!==+v)});
