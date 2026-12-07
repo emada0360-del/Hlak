@@ -27,6 +27,9 @@ h2{font-size:16px;margin:18px 0 8px}
 .inp{width:100%;padding:13px 14px;background:var(--s2);border:1px solid transparent;border-radius:12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
 .inp:focus{border-color:var(--pr);background:var(--s1)}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;background:var(--pr);color:var(--pr2);font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.qrbox{display:none;margin-top:14px;text-align:center}.qrbox svg{width:130px;height:130px;border-radius:10px;border:1px solid var(--bd)}
+@media(hover:hover) and (pointer:fine){.qrbox{display:block}}
 .btn.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
 .btn.sm{display:inline-block;width:auto;padding:7px 14px;font-size:13px;border-radius:10px}
 .btn.d{background:transparent;color:var(--er);border:1px solid rgba(192,57,43,.3)}
@@ -102,7 +105,7 @@ const authScreen=(sub,href,txt)=>`<div class="auth"><div class="logo">✂</div><
 <input class="inp" id="ph" placeholder="رقم الهاتف" inputmode="tel"><input class="inp" id="pin" type="password" placeholder="الرمز السري (4 أرقام أو أكثر)" inputmode="numeric">
 ${mode==='signup'?'<input class="inp" id="nm" placeholder="الاسم">':''}<button class="btn" style="margin-top:10px" data-a="${mode}">${mode==='login'?'تسجيل الدخول':'إنشاء الحساب'}</button></div>
 <p class="mu">نفس الرقم والرمز يشتغل في التطبيقين</p></div>`;
-const devId=async()=>{try{const i=window.Android&&Android.deviceId&&Android.deviceId();return i?await hash('dev:'+i):''}catch(x){return ''}};
+const devId=async()=>{try{const i=window.Android&&Android.deviceId&&Android.deviceId();if(i)return await hash('dev:'+i);let w=localStorage.getItem('wd');if(!w){w=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');localStorage.setItem('wd',w)}return await hash('web:'+w)}catch(x){return ''}};
 async function auth(kind,m,extra){
   const other=kind==='barbers'?'customers':'barbers';
   const ph=val('ph').replace(/\D/g,''),pin=val('pin'),nm=val('nm').trim();
@@ -112,7 +115,7 @@ async function auth(kind,m,extra){
     if(cur&&cur!==h)return toast('الرقم مسجّل برمز مختلف، استخدم نفس الرمز');
     if(mine)return toast('عندك حساب، سجّل دخول');
     if(!nm)return toast('اكتب الاسم');
-    if(!dv)return toast('التسجيل متاح من التطبيق فقط');
+    if(!dv)return toast('فعّل التخزين في المتصفح ثم أعد المحاولة');
     const d0=await api('devices/'+dv);if(d0&&d0!==ph)return toast('هذا الجهاز مسجّل بحساب آخر');if(!d0)await api('devices/'+dv,'PUT',ph);
     if(!cur)await api('auth/users/'+ph,'PUT',h);
     await api(kind+'/'+ph,'PUT',{name:nm,phone:ph,dev:dv,...extra});
@@ -130,6 +133,10 @@ document.addEventListener('click',async x=>{const t=x.target.closest('[data-a]')
   if(window._busy)return;window._busy=1;try{await act(t.dataset.a,t.dataset.v)}catch(err){toast('تعذّر الاتصال بالسيرفر')}finally{window._busy=0}});
 const APPNAME='حجز الزبون';
 let ph=sv('ph'),me=null,barbers=[],books=[],tab='h',selB=null,selS=null,selT=null,q='',flt='all',photos=null,locs={},rats=[],rid=null,rs=5,rcm='',lastSig='';
+const QR=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><rect width="37" height="37" fill="#fff"/><path d="M4 4h7v1h-7zM12 4h1v1h-1zM17 4h1v1h-1zM22 4h3v1h-3zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h2v1h-2zM15 5h3v1h-3zM20 5h1v1h-1zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM14 6h1v1h-1zM16 6h5v1h-5zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM21 7h1v1h-1zM23 7h1v1h-1zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM13 8h2v1h-2zM16 8h5v1h-5zM23 8h2v1h-2zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM18 9h1v1h-1zM23 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h1v1h-1zM14 11h5v1h-5zM21 11h2v1h-2zM4 12h1v1h-1zM6 12h2v1h-2zM9 12h3v1h-3zM13 12h2v1h-2zM16 12h3v1h-3zM20 12h3v1h-3zM26 12h1v1h-1zM29 12h1v1h-1zM31 12h2v1h-2zM5 13h1v1h-1zM9 13h1v1h-1zM11 13h3v1h-3zM16 13h1v1h-1zM20 13h1v1h-1zM23 13h6v1h-6zM32 13h1v1h-1zM6 14h7v1h-7zM15 14h2v1h-2zM18 14h1v1h-1zM21 14h2v1h-2zM27 14h1v1h-1zM30 14h2v1h-2zM4 15h1v1h-1zM6 15h1v1h-1zM8 15h2v1h-2zM11 15h2v1h-2zM14 15h2v1h-2zM17 15h2v1h-2zM23 15h5v1h-5zM32 15h1v1h-1zM6 16h1v1h-1zM10 16h5v1h-5zM16 16h1v1h-1zM21 16h1v1h-1zM25 16h1v1h-1zM29 16h2v1h-2zM8 17h1v1h-1zM12 17h1v1h-1zM14 17h4v1h-4zM19 17h2v1h-2zM23 17h1v1h-1zM25 17h2v1h-2zM30 17h3v1h-3zM4 18h2v1h-2zM7 18h5v1h-5zM14 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM23 18h1v1h-1zM26 18h2v1h-2zM30 18h3v1h-3zM5 19h1v1h-1zM12 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM19 19h1v1h-1zM22 19h1v1h-1zM24 19h2v1h-2zM28 19h1v1h-1zM31 19h1v1h-1zM6 20h3v1h-3zM10 20h3v1h-3zM16 20h1v1h-1zM19 20h1v1h-1zM22 20h1v1h-1zM24 20h1v1h-1zM27 20h3v1h-3zM31 20h1v1h-1zM5 21h3v1h-3zM9 21h1v1h-1zM13 21h1v1h-1zM15 21h3v1h-3zM22 21h1v1h-1zM24 21h2v1h-2zM27 21h1v1h-1zM29 21h3v1h-3zM4 22h1v1h-1zM6 22h1v1h-1zM9 22h3v1h-3zM14 22h2v1h-2zM19 22h2v1h-2zM24 22h2v1h-2zM27 22h2v1h-2zM30 22h1v1h-1zM7 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM16 23h1v1h-1zM19 23h4v1h-4zM25 23h2v1h-2zM28 23h1v1h-1zM30 23h1v1h-1zM5 24h1v1h-1zM10 24h1v1h-1zM12 24h2v1h-2zM16 24h2v1h-2zM19 24h4v1h-4zM24 24h7v1h-7zM12 25h1v1h-1zM15 25h4v1h-4zM22 25h1v1h-1zM24 25h1v1h-1zM28 25h5v1h-5zM4 26h7v1h-7zM12 26h2v1h-2zM16 26h2v1h-2zM20 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h2v1h-2zM31 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM15 27h1v1h-1zM19 27h1v1h-1zM23 27h2v1h-2zM28 27h2v1h-2zM31 27h2v1h-2zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM13 28h1v1h-1zM15 28h1v1h-1zM18 28h1v1h-1zM21 28h2v1h-2zM24 28h5v1h-5zM30 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM14 29h2v1h-2zM18 29h3v1h-3zM24 29h1v1h-1zM27 29h3v1h-3zM32 29h1v1h-1zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h4v1h-4zM17 30h2v1h-2zM21 30h3v1h-3zM25 30h1v1h-1zM27 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM14 31h2v1h-2zM17 31h3v1h-3zM22 31h3v1h-3zM27 31h3v1h-3zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h2v1h-2zM17 32h3v1h-3zM22 32h1v1h-1zM24 32h1v1h-1zM26 32h1v1h-1zM31 32h1v1h-1z" fill="#14403a"/></svg>`;
+let apkM=null;
+const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+const dlCard=()=>window.Android?'':`<div class="card"><div class="it" style="padding:0;border:0"><div class="av">${ic('phone',20)}</div><div><b>تطبيق الأندرويد</b><div class="mu">${apkM&&apkM.n?'الإصدار '+e(apkM.ver||'1')+' · '+(Math.round(apkM.size/104857.6)/10)+' ميجا':'غير متوفر حالياً'}</div></div></div>${isIOS?'<div class="mu" style="margin-top:10px">التنزيل لجوالات أندرويد فقط. على الآيفون استخدم هذي الصفحة مباشرة، ولإضافتها للشاشة الرئيسية: زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".</div>':`<button class="btn" style="margin-top:12px" data-a="apk" ${apkM&&apkM.n?'':'disabled'}>تنزيل ملف APK</button><div class="mu" id="apkp" style="margin-top:8px"></div>`}<div class="qrbox">${QR}<div class="mu" style="margin-top:6px">امسح الباركود من جوالك لفتح الصفحة</div></div></div>`;
 const TABS=[['h','الرئيسية','🏠'],['b','حجوزاتي','📅'],['p','حسابي','👤']];
 async function load(){if(!ph)return render();me=await api('customers/'+ph);if(!me){ph=null;sv('ph',null);return render()}
   const bn=await api('bans')||{},bb=bn.barbers||{};me.banned=!!(bn.customers||{})[ph];
@@ -142,7 +149,7 @@ const ph0=id=>((photos&&photos[id])||[])[0];
 const hasVip=b=>(b.services||[]).some(s=>s.vip);
 const minP=b=>{const p=(b.services||[]).map(s=>price(b,+s.p));return p.length?Math.min(...p):null};
 function render(){
-  if(!ph)return app.innerHTML=authScreen('احجز قصتك عند أفضل الحلاقين');
+  if(!ph)return app.innerHTML=authScreen('احجز قصتك عند أفضل الحلاقين')+'<div class="auth" style="padding-top:0">'+dlCard()+'</div>';
   if(!me)return;
   if(me.banned)return app.innerHTML=blocked();
   if(selB)return detail();
@@ -153,7 +160,7 @@ function render(){
   <div>${[['all','الكل'],['vip','VIP'],['off','عروض']].map(f=>`<span class="chip ${flt===f[0]?'on':''}" data-a="flt" data-v="${f[0]}">${f[1]}</span>`).join('')}</div><div id="ls">${list()}</div>`;
   else if(tab==='b'){const up=mine.filter(k=>k.slot>=now()),pa=mine.filter(k=>k.slot<now());
     b=(up.length?'<h2>القادمة</h2>'+up.map(k=>bk(k,1)).join(''):'<div class="empty">🗓️<br>ما عندك حجوزات قادمة</div>')+(pa.length?'<h2>السابقة</h2>'+pa.reverse().map(k=>bk(k,0)).join(''):'')}
-  else b=`<div class="card"><b>${e(me.name)}</b><div class="mu">${e(me.phone)}</div></div><button class="btn d" data-a="out">تسجيل الخروج</button>`;
+  else b=`<div class="card"><b>${e(me.name)}</b><div class="mu">${e(me.phone)}</div></div>${dlCard()}<button class="btn d" data-a="out">تسجيل الخروج</button>`;
   app.innerHTML=shell('أهلاً '+e(me.name),'احجز موعدك',b,TABS,tab,me.name);
 }
 const bk=(k,c)=>{const r=rats.find(x=>x.id===k.id);return `<div class="card"><div class="it" style="padding:0;border:0"><div><b>${e(k.barberName)}</b><div class="mu">${e(k.service)}</div></div><b style="color:var(--g1)">${e(k.price)}</b></div><div class="mu" style="margin:8px 0">📅 ${fmtD(k.slot)} · ⏰ ${fmtT(k.slot)}</div>${(()=>{const bb=locs[k.barberId];return bb?`<a class="btn g sm" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${bb.lat},${bb.lng}">📍 الموقع</a> `:''})()}${c?`<button class="btn d sm" data-a="cancel" data-v="${e(k.id)}">إلغاء الحجز</button>`:r?`<div><b style="color:var(--g1)">${'★'.repeat(r.stars)}</b> <span class="mu">${e(r.comment)}</span></div>`:rid===k.id?`<div>${[1,2,3,4,5].map(i=>`<span data-a="star" data-v="${i}" style="font-size:30px;cursor:pointer;color:${i<=rs?'var(--g1)':'var(--bd)'}">★</span>`).join('')}</div><input class="inp" id="rc" placeholder="اكتب رأيك (اختياري)" value="${e(rcm)}"><button class="btn sm" data-a="send" data-v="${e(k.id)}">إرسال التقييم</button>`:`<button class="btn sm" data-a="rate" data-v="${e(k.id)}">⭐ أكملت الحلاقة — قيّم</button>`}</div>`};
@@ -174,6 +181,10 @@ document.addEventListener('input',x=>{if(x.target.id==='q'){q=x.target.value;$('
 async function act(a,v){
   if(a==='login'||a==='signup'){const p=await auth('customers',a);if(p){ph=p;await load()}}
   else if(a==='out'){ph=null;me=null;sv('ph',null);render()}
+  else if(a==='apk'){const p=$('#apkp');try{const m=await api('apk/meta');if(!m||!m.n)return toast('الملف غير متوفر');const parts=[];
+    for(let i=0;i<m.n;i++){const s=await api('apk/files/'+m.ts+'/'+i),bin=atob(s),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);parts.push(u);if(p)p.textContent='جاري التنزيل… '+Math.round((i+1)/m.n*100)+'%'}
+    const url=URL.createObjectURL(new Blob(parts,{type:'application/vnd.android.package-archive'})),a2=document.createElement('a');a2.href=url;a2.download=m.name||'app.apk';document.body.appendChild(a2);a2.click();setTimeout(()=>{URL.revokeObjectURL(url);a2.remove()},3000);
+    if(p)p.textContent='تم التنزيل، افتح الملف لتثبيته.'}catch(x){if(p)p.textContent='تعذّر التنزيل، حاول مرة ثانية'}}
   else if(a==='tab'){tab=v;render();scrollTo(0,0)}
   else if(a==='flt'){flt=v;render()}
   else if(a==='open'){selB=v;selS=selT=null;render();scrollTo(0,0);load().catch(()=>{})}
@@ -196,6 +207,7 @@ async function act(a,v){
 {const _r=render;render=function(){const y=window.scrollY;_r();window.scrollTo(0,y)}}
 window.goBack=()=>{if(!ph)return false;if(selB){selB=null;render();return true}if(tab!=='h'){tab='h';render();return true}return false};
 setInterval(()=>{if(ph&&!document.activeElement.matches('input'))load().catch(()=>{})},10000);
+api('apk/meta').then(m=>{apkM=m;if(!window.Android)render()}).catch(()=>{});
 load().catch(()=>app.innerHTML='<div class="empty">تعذّر الاتصال بقاعدة البيانات</div>');
 </script>
 </body>

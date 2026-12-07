@@ -27,6 +27,9 @@ h2{font-size:16px;margin:18px 0 8px}
 .inp{width:100%;padding:13px 14px;background:var(--s2);border:1px solid transparent;border-radius:12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
 .inp:focus{border-color:var(--pr);background:var(--s1)}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;background:var(--pr);color:var(--pr2);font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.qrbox{display:none;margin-top:14px;text-align:center}.qrbox svg{width:130px;height:130px;border-radius:10px;border:1px solid var(--bd)}
+@media(hover:hover) and (pointer:fine){.qrbox{display:block}}
 .btn.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
 .btn.sm{display:inline-block;width:auto;padding:7px 14px;font-size:13px;border-radius:10px}
 .btn.d{background:transparent;color:var(--er);border:1px solid rgba(192,57,43,.3)}
@@ -102,7 +105,7 @@ const authScreen=(sub,href,txt)=>`<div class="auth"><div class="logo">✂</div><
 <input class="inp" id="ph" placeholder="رقم الهاتف" inputmode="tel"><input class="inp" id="pin" type="password" placeholder="الرمز السري (4 أرقام أو أكثر)" inputmode="numeric">
 ${mode==='signup'?'<input class="inp" id="nm" placeholder="الاسم">':''}<button class="btn" style="margin-top:10px" data-a="${mode}">${mode==='login'?'تسجيل الدخول':'إنشاء الحساب'}</button></div>
 <p class="mu">نفس الرقم والرمز يشتغل في التطبيقين</p></div>`;
-const devId=async()=>{try{const i=window.Android&&Android.deviceId&&Android.deviceId();return i?await hash('dev:'+i):''}catch(x){return ''}};
+const devId=async()=>{try{const i=window.Android&&Android.deviceId&&Android.deviceId();if(i)return await hash('dev:'+i);let w=localStorage.getItem('wd');if(!w){w=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');localStorage.setItem('wd',w)}return await hash('web:'+w)}catch(x){return ''}};
 async function auth(kind,m,extra){
   const other=kind==='barbers'?'customers':'barbers';
   const ph=val('ph').replace(/\D/g,''),pin=val('pin'),nm=val('nm').trim();
@@ -112,7 +115,7 @@ async function auth(kind,m,extra){
     if(cur&&cur!==h)return toast('الرقم مسجّل برمز مختلف، استخدم نفس الرمز');
     if(mine)return toast('عندك حساب، سجّل دخول');
     if(!nm)return toast('اكتب الاسم');
-    if(!dv)return toast('التسجيل متاح من التطبيق فقط');
+    if(!dv)return toast('فعّل التخزين في المتصفح ثم أعد المحاولة');
     const d0=await api('devices/'+dv);if(d0&&d0!==ph)return toast('هذا الجهاز مسجّل بحساب آخر');if(!d0)await api('devices/'+dv,'PUT',ph);
     if(!cur)await api('auth/users/'+ph,'PUT',h);
     await api(kind+'/'+ph,'PUT',{name:nm,phone:ph,dev:dv,...extra});
@@ -144,15 +147,15 @@ const SL={u:['قادم','ok'],d:['مكتمل ✓','ok'],p:['منتهي',''],c:['
 const L=o=>Object.entries(o||{}).map(([id,v])=>({...v,id}));
 async function load(){
   if(!TOK){const rt=sv('rt');if(!rt||!AK())return render();try{await tokenFrom(rt)}catch(x){sv('rt',null);return render()}}
-  try{const[b,c,k,r,p,bn,lc]=await Promise.all(['barbers','customers','bookings','ratings','photos','bans','locations'].map(x=>api(x)));
-    D={b:L(b),c:L(c),k:L(k).sort((x,y)=>x.slot<y.slot?1:-1),r:L(r).sort((x,y)=>y.ts-x.ts),p:p||{},bn:{barbers:(bn&&bn.barbers)||{},customers:(bn&&bn.customers)||{}},loc:lc||{}};render()}
+  try{const[b,c,k,r,p,bn,lc,ap]=await Promise.all(['barbers','customers','bookings','ratings','photos','bans','locations','apk/meta'].map(x=>api(x)));
+    D={b:L(b),c:L(c),k:L(k).sort((x,y)=>x.slot<y.slot?1:-1),r:L(r).sort((x,y)=>y.ts-x.ts),p:p||{},bn:{barbers:(bn&&bn.barbers)||{},customers:(bn&&bn.customers)||{}},loc:lc||{},apk:ap||null};render()}
   catch(x){toast('تعذّر تحميل البيانات');render()}}
 const avg=id=>{const r=D.r.filter(x=>!id||x.barberId===id);return r.length?(r.reduce((s,x)=>s+x.stars,0)/r.length).toFixed(1):'—'};
 function render(){
   if(!TOK)return app.innerHTML=loginScreen();
   let b='';
   if(tab==='o'){const K=D.k,u=K.filter(k=>st(k)==='u'),d=K.filter(k=>st(k)==='d'),c=K.filter(k=>st(k)==='c');
-    b=`<div class="stats"><div class="stat"><b>${D.b.length}</b><span class="mu">حلاقين</span></div><div class="stat"><b>${D.c.length}</b><span class="mu">زبائن</span></div><div class="stat"><b>${u.length}</b><span class="mu">حجوزات قادمة</span></div><div class="stat"><b>${d.length}</b><span class="mu">حلاقات مكتملة</span></div><div class="stat"><b>${c.length}</b><span class="mu">حجوزات ملغية</span></div><div class="stat"><b>${avg()} ★</b><span class="mu">متوسط التقييم</span></div><div class="stat"><b>${[...u,...d].reduce((s,k)=>s+(+k.price||0),0)}</b><span class="mu">قيمة الحجوزات</span></div><div class="stat"><b>${K.length}</b><span class="mu">كل الحجوزات</span></div></div><h2>آخر الحجوزات</h2>`+(K.length?K.slice(0,6).map(kc).join(''):'<div class="empty">لا توجد حجوزات</div>')+'<button class="btn g" style="margin-top:14px" data-a="out">تسجيل خروج المدير</button>'}
+    b=apkCard()+`<div class="stats"><div class="stat"><b>${D.b.length}</b><span class="mu">حلاقين</span></div><div class="stat"><b>${D.c.length}</b><span class="mu">زبائن</span></div><div class="stat"><b>${u.length}</b><span class="mu">حجوزات قادمة</span></div><div class="stat"><b>${d.length}</b><span class="mu">حلاقات مكتملة</span></div><div class="stat"><b>${c.length}</b><span class="mu">حجوزات ملغية</span></div><div class="stat"><b>${avg()} ★</b><span class="mu">متوسط التقييم</span></div><div class="stat"><b>${[...u,...d].reduce((s,k)=>s+(+k.price||0),0)}</b><span class="mu">قيمة الحجوزات</span></div><div class="stat"><b>${K.length}</b><span class="mu">كل الحجوزات</span></div></div><h2>آخر الحجوزات</h2>`+(K.length?K.slice(0,6).map(kc).join(''):'<div class="empty">لا توجد حجوزات</div>')+'<button class="btn g" style="margin-top:14px" data-a="out">تسجيل خروج المدير</button>'}
   else if(tab==='k')b=`<input class="inp" id="fq" placeholder="بحث باسم أو رقم الزبون" value="${e(fq)}"><select class="inp" id="fb"><option value="">كل الحلاقين</option>${D.b.map(x=>`<option value="${e(x.id)}" ${fb===x.id?'selected':''}>${e(x.shop||x.name)}</option>`).join('')}</select><div>${[['all','الكل'],['u','قادمة'],['p','منتهية'],['d','مكتملة'],['c','ملغية']].map(f=>`<span class="chip ${fs===f[0]?'on':''}" data-a="fs" data-v="${f[0]}">${f[1]}</span>`).join('')}</div><div id="al">${lk()}</div>`;
   else if(tab==='b')b=D.b.length?D.b.map(x=>{const ph_=D.p[x.id]||[];return `<div class="card"><div class="it" style="padding:0;border:0"><div class="av">${e(ini(x.shop||x.name))}</div><div><b>${e(x.shop||x.name)}</b><div class="mu">${e(x.name)} · ${e(x.phone)} · 📍 ${e(x.city||'—')}</div></div><span class="bd">★ ${avg(x.id)}</span>${D.bn.barbers[x.id]?'<span class="bd er">موقوف</span>':''}</div><div class="mu" style="margin:8px 0">${D.k.filter(k=>k.barberId===x.id&&st(k)!=='c').length} حجز · ${(x.services||[]).length} خدمة</div>
     <div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:8px">${ph_.map((u,i)=>`<div style="position:relative;flex:none"><img src="${u}" style="height:90px;border-radius:12px;display:block"><button class="btn d sm" style="position:absolute;top:4px;left:4px;padding:2px 8px;background:#000a" data-a="delph" data-v="${e(x.id)}|${i}">✕</button></div>`).join('')}</div>
@@ -165,6 +168,7 @@ function render(){
   if(ed&&ed.k===tab)b=editPanel()+b;
   app.innerHTML=shell('لوحة التحكم','مراقبة الحجوزات',b,TABS,tab,'م');
 }
+const apkCard=()=>`<div class="card"><b>ملف تطبيق الزبون (APK)</b><div class="mu" style="margin:4px 0 10px">${D.apk?e(D.apk.name)+' · '+(Math.round(D.apk.size/104857.6)/10)+' ميجا · إصدار '+e(D.apk.ver||1):'لا يوجد ملف مرفوع، والزبائن ما يشوفون زر التنزيل شغال.'}</div><input class="inp" type="file" id="apkf" accept=".apk,application/vnd.android.package-archive"><div class="row" style="margin-top:6px"><button class="btn" data-a="apkup">رفع الملف</button>${D.apk?'<button class="btn d" data-a="apkdel">حذف</button>':''}</div><div class="mu" id="apkpa" style="margin-top:8px"></div></div>`;
 const svcEdit=o=>`<h2>الخدمات</h2>${(o.services||[]).map((s,i)=>`<div class="it"><div>${e(s.n)} — ${e(s.p)}${s.vip?' (VIP)':''}</div><button class="btn d sm" data-a="adelsv" data-v="${i}">حذف</button></div>`).join('')||'<div class="mu">لا توجد خدمات</div>'}<h2>العروض</h2>${(o.offers||[]).map((x,i)=>`<div class="it"><div>${e(x.t)} (${e(x.pct)}%)</div><button class="btn d sm" data-a="adelof" data-v="${i}">حذف</button></div>`).join('')||'<div class="mu">لا توجد عروض</div>'}<button class="btn d sm" style="margin-top:10px" data-a="aclrslots">مسح كل المواعيد المفتوحة</button>`;
 const editPanel=()=>{if(!ed)return'';const o=(ed.k==='b'?D.b:D.c).find(x=>x.id===ed.id);if(!o)return'';
   return `<div class="card" style="border-color:var(--pr)"><b>تعديل الحساب</b> <span class="mu">${e(o.id)}</span>
@@ -214,10 +218,17 @@ async function act(a,v){
     if(isB){t.push(api('photos/'+id,'DELETE'),api('locations/'+id,'DELETE'));D.r.filter(r=>r.barberId===id).forEach(r=>t.push(api('ratings/'+r.id,'DELETE')))}
     if(!(isB?D.c:D.b).some(x=>x.id===id)){t.push(api('auth/users/'+id,'DELETE'));if(o&&o.dev)t.push(api('devices/'+o.dev,'DELETE'))}
     await Promise.all(t);ed=null;toast('تم حذف الحساب');load()}
+  else if(a==='apkup'){const f=$('#apkf')&&$('#apkf').files[0];if(!f)return toast('اختر ملف APK أولاً');if(!/\.apk$/i.test(f.name))return toast('الملف لازم يكون بصيغة APK');
+    const CH=384*1024,n=Math.ceil(f.size/CH),ts=Date.now(),p=$('#apkpa'),old=D.apk&&D.apk.ts;
+    for(let i=0;i<n;i++){const s=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f.slice(i*CH,(i+1)*CH))});await api('apk/files/'+ts+'/'+i,'PUT',s);if(p)p.textContent='جاري الرفع… '+Math.round((i+1)/n*100)+'%'}
+    await api('apk/meta','PUT',{name:f.name,size:f.size,n,ts,ver:(D.apk&&+D.apk.ver||0)+1,at:Date.now()});
+    if(old)try{await api('apk/files/'+old,'DELETE')}catch(x){}
+    toast('تم رفع الملف');load()}
+  else if(a==='apkdel'){if(!confirm('حذف ملف APK؟ سيتوقف زر التنزيل عند الزبائن.'))return;const o=D.apk&&D.apk.ts;await api('apk/meta','DELETE');if(o)try{await api('apk/files/'+o,'DELETE')}catch(x){}toast('تم الحذف');load()}
   else if(a==='delph'){const[id,i]=v.split('|');await api('photos/'+id,'PUT',(D.p[id]||[]).filter((_,j)=>j!==+i));load()}
 }
 {const _r=render;render=function(){const y=window.scrollY;_r();window.scrollTo(0,y)}}
-setInterval(()=>{if(TOK&&!ed&&!document.activeElement.matches('input,select'))load().catch(()=>{})},15000);
+setInterval(()=>{if(TOK&&!ed&&!window._busy&&!document.activeElement.matches('input,select'))load().catch(()=>{})},15000);
 load().catch(()=>app.innerHTML='<div class="empty">تعذّر الاتصال بقاعدة البيانات</div>');
 </script>
 </body>
