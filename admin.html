@@ -62,6 +62,7 @@ h2{font-size:16px;margin:18px 0 8px}
 .card,.btn,.chip{transition:transform .12s}.card:active,.btn:active,.chip:active{transform:scale(.98)}
 .i{vertical-align:-3px;margin-inline-end:4px}.btn .i,.chip .i{margin-inline-end:6px}.empty .i{display:block;width:40px;height:40px;margin:0 auto 10px;opacity:.45}.hero .i{vertical-align:-4px}.hero:after{content:none}
 #gate{position:fixed;inset:0;z-index:99;background:var(--bg);display:grid;place-items:center;padding:28px;text-align:center}
+.mdl{position:fixed;inset:0;z-index:98;background:rgba(20,24,22,.45);display:grid;place-items:center;padding:24px}.mdc{background:var(--s1);border-radius:18px;padding:20px;max-width:340px;width:100%;box-shadow:var(--sh)}.mdc p{margin:0 0 16px;font-weight:700;font-size:16px;line-height:1.6}.mdc .btn.d{background:var(--er);color:#fff;border-color:var(--er)}
 #t{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:11px 18px;border-radius:12px;display:none;z-index:9;font-weight:700}
 </style>
 <title>لوحة التحكم</title>
@@ -88,7 +89,7 @@ const fmtT=s=>{let[h,m]=s.slice(11,16).split(':').map(Number);const a=h<12?'ص':
 const ini=n=>[...(n||'?')][0];
 const blocked=()=>`<div class="auth"><div class="logo">🚫</div><h1 style="margin:0">الحساب موقوف</h1><p class="mu">تم إيقاف هذا الحساب من الإدارة. للاستفسار تواصل مع الإدارة.</p><button class="btn g" data-a="out">تسجيل الخروج</button></div>`;
 let mode='login';
-const SV={scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>',pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8C10 3 6 4 7.5 7M12 8c2-5 6-4 4.5-1"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',inbox:'<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',unlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5 7-5s7 1.5 7 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c3 0 5 1.5 5 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/>'};
+const SV={scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>',pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8C10 3 6 4 7.5 7M12 8c2-5 6-4 4.5-1"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',inbox:'<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',unlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5 7-5s7 1.5 7 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c3 0 5 1.5 5 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>'};
 const ic=(n,s=18)=>`<svg class="i" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SV[n]}</svg>`;
 const IC={'🏠':ic('home',22),'📅':ic('calendar',22),'👤':ic('user',22),'✂':ic('scissors',22),'🕒':ic('clock',22),'📊':ic('chart',22),'👥':ic('users',22),'⭐':ic('star',22)};
 const EM={'✂':'scissors','📍':'pin','🎁':'gift','📅':'calendar','🗓':'calendar','⏰':'clock','🕒':'clock','📞':'phone','🔍':'search','📭':'inbox','✨':'sparkle','⭐':'star','✅':'check','✓':'check','🚫':'ban','🔓':'unlock','🗑':'trash','✏':'edit','📷':'camera','📊':'chart','👥':'users','👤':'user','🏠':'home','✕':'x','👋':''};
@@ -98,18 +99,25 @@ const iconize=h=>String(h).replace(EMR,(m,t,em)=>t?t:(em&&EM[em]?ic(EM[em]):''))
 const nOK=()=>{try{return !window.Android||!Android.notifEnabled||Android.notifEnabled()}catch(x){return true}};
 function gate(){let g=document.getElementById('gate');if(nOK()){if(g)g.remove();return}
   if(!g){g=document.createElement('div');g.id='gate';g.innerHTML=`<div style="max-width:340px"><div class="logo">${ic('bell',34)}</div><h1 style="font-size:22px;margin:0 0 8px">فعّل الإشعارات</h1><p class="mu" style="margin:0 0 20px">بدون الإشعارات ما توصلك الحجوزات والتذكيرات، والتطبيق ما يكمل بدونها.</p><button class="btn" onclick="Android.askNotif()">تفعيل الإشعارات</button></div>`;document.body.appendChild(g)}}
+
+const latin=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+let SUP='';
+const waNum=s=>{s=latin(s).replace(/\D/g,'');return s.startsWith('07')&&s.length===11?'964'+s.slice(1):s};
+const supBtn=()=>`<a class="supbtn btn g" target="_blank" rel="noopener" href="${SUP?'https://wa.me/'+waNum(SUP):'#'}" style="${SUP?'':'display:none;'}margin-top:10px">${ic('chat')}الدعم — هل لديك مشكلة؟ تواصل معنا</a>`;
+api('settings/support').then(v=>{SUP=v||'';document.querySelectorAll('.supbtn').forEach(a=>{a.href='https://wa.me/'+waNum(SUP);a.style.display=SUP?'':'none'})}).catch(()=>{});
+const ask=(msg,ok='تأكيد',no='تراجع')=>new Promise(res=>{const d=document.createElement('div');d.className='mdl';d.innerHTML=`<div class="mdc"><p>${e(msg)}</p><div class="row"><button class="btn d" id="mo">${e(ok)}</button><button class="btn g" id="mx">${e(no)}</button></div></div>`;document.body.appendChild(d);const done=v=>{d.remove();res(v)};d.querySelector('#mo').onclick=()=>done(true);d.querySelector('#mx').onclick=()=>done(false);d.onclick=ev=>{if(ev.target===d)done(false)}});
 window.checkNotif=gate;document.addEventListener('visibilitychange',gate);setInterval(gate,2500);setTimeout(gate,200);
 const shell=(title,sub,body,tabs,cur,name)=>`<div class="app"><div class="hdr"><div class="av">${e(ini(name))}</div><h1>${title}<small>${sub}</small></h1></div><div class="pg">${body}</div></div><div class="nav"><div>${tabs.map(t=>`<button class="${cur===t[0]?'on':''}" data-a="tab" data-v="${t[0]}"><span>${IC[t[2].replace(/\uFE0F/g,'')]||t[2]}</span>${t[1]}</button>`).join('')}</div></div>`;
 const authScreen=(sub,href,txt)=>`<div class="auth"><div class="logo">✂</div><h1 style="margin:0;font-size:26px">${APPNAME}</h1><p class="mu" style="margin:4px 0 18px">${sub}</p>
 <div class="card"><div class="seg"><button class="${mode==='login'?'on':''}" data-a="mode" data-v="login">دخول</button><button class="${mode==='signup'?'on':''}" data-a="mode" data-v="signup">حساب جديد</button></div>
-<input class="inp" id="ph" placeholder="رقم الهاتف" inputmode="tel"><input class="inp" id="pin" type="password" placeholder="الرمز السري (4 أرقام أو أكثر)" inputmode="numeric">
+<input class="inp" id="ph" placeholder="رقم الهاتف (07xxxxxxxxx)" inputmode="numeric" maxlength="11" autocomplete="tel"><input class="inp" id="pin" type="password" placeholder="الرمز السري (4 أرقام أو أكثر)" inputmode="numeric">
 ${mode==='signup'?'<input class="inp" id="nm" placeholder="الاسم">':''}<button class="btn" style="margin-top:10px" data-a="${mode}">${mode==='login'?'تسجيل الدخول':'إنشاء الحساب'}</button></div>
-<p class="mu">نفس الرقم والرمز يشتغل في التطبيقين</p></div>`;
+<p class="mu">نفس الرقم والرمز يشتغل في التطبيقين</p>${supBtn()}</div>`;
 const devId=async()=>{try{const i=window.Android&&Android.deviceId&&Android.deviceId();if(i)return await hash('dev:'+i);let w=localStorage.getItem('wd');if(!w){w=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');localStorage.setItem('wd',w)}return await hash('web:'+w)}catch(x){return ''}};
 async function auth(kind,m,extra){
   const other=kind==='barbers'?'customers':'barbers';
-  const ph=val('ph').replace(/\D/g,''),pin=val('pin'),nm=val('nm').trim();
-  if(ph.length<7||pin.length<4)return toast('تأكد من الهاتف والرمز');
+  const ph=latin(val('ph')).replace(/\D/g,''),pin=latin(val('pin')),nm=val('nm').trim();
+  if(!/^07\d{9}$/.test(ph))return toast('رقم الهاتف لازم يكون 11 رقم ويبدأ بـ 07');if(pin.length<4)return toast('الرمز السري 4 أرقام على الأقل');
   const h=await hash(ph+pin),cur=await api('auth/users/'+ph),mine=await api(kind+'/'+ph),dv=await devId();
   if(m==='signup'){
     if(cur&&cur!==h)return toast('الرقم مسجّل برمز مختلف، استخدم نفس الرمز');
@@ -155,7 +163,7 @@ function render(){
   if(!TOK)return app.innerHTML=loginScreen();
   let b='';
   if(tab==='o'){const K=D.k,u=K.filter(k=>st(k)==='u'),d=K.filter(k=>st(k)==='d'),c=K.filter(k=>st(k)==='c');
-    b=apkCard()+`<div class="stats"><div class="stat"><b>${D.b.length}</b><span class="mu">حلاقين</span></div><div class="stat"><b>${D.c.length}</b><span class="mu">زبائن</span></div><div class="stat"><b>${u.length}</b><span class="mu">حجوزات قادمة</span></div><div class="stat"><b>${d.length}</b><span class="mu">حلاقات مكتملة</span></div><div class="stat"><b>${c.length}</b><span class="mu">حجوزات ملغية</span></div><div class="stat"><b>${avg()} ★</b><span class="mu">متوسط التقييم</span></div><div class="stat"><b>${[...u,...d].reduce((s,k)=>s+(+k.price||0),0)}</b><span class="mu">قيمة الحجوزات</span></div><div class="stat"><b>${K.length}</b><span class="mu">كل الحجوزات</span></div></div><h2>آخر الحجوزات</h2>`+(K.length?K.slice(0,6).map(kc).join(''):'<div class="empty">لا توجد حجوزات</div>')+'<button class="btn g" style="margin-top:14px" data-a="out">تسجيل خروج المدير</button>'}
+    b=supCard()+apkCard()+`<div class="stats"><div class="stat"><b>${D.b.length}</b><span class="mu">حلاقين</span></div><div class="stat"><b>${D.c.length}</b><span class="mu">زبائن</span></div><div class="stat"><b>${u.length}</b><span class="mu">حجوزات قادمة</span></div><div class="stat"><b>${d.length}</b><span class="mu">حلاقات مكتملة</span></div><div class="stat"><b>${c.length}</b><span class="mu">حجوزات ملغية</span></div><div class="stat"><b>${avg()} ★</b><span class="mu">متوسط التقييم</span></div><div class="stat"><b>${[...u,...d].reduce((s,k)=>s+(+k.price||0),0)}</b><span class="mu">قيمة الحجوزات</span></div><div class="stat"><b>${K.length}</b><span class="mu">كل الحجوزات</span></div></div><h2>آخر الحجوزات</h2>`+(K.length?K.slice(0,6).map(kc).join(''):'<div class="empty">لا توجد حجوزات</div>')+'<button class="btn g" style="margin-top:14px" data-a="out">تسجيل خروج المدير</button>'}
   else if(tab==='k')b=`<input class="inp" id="fq" placeholder="بحث باسم أو رقم الزبون" value="${e(fq)}"><select class="inp" id="fb"><option value="">كل الحلاقين</option>${D.b.map(x=>`<option value="${e(x.id)}" ${fb===x.id?'selected':''}>${e(x.shop||x.name)}</option>`).join('')}</select><div>${[['all','الكل'],['u','قادمة'],['p','منتهية'],['d','مكتملة'],['c','ملغية']].map(f=>`<span class="chip ${fs===f[0]?'on':''}" data-a="fs" data-v="${f[0]}">${f[1]}</span>`).join('')}</div><div id="al">${lk()}</div>`;
   else if(tab==='b')b=D.b.length?D.b.map(x=>{const ph_=D.p[x.id]||[];return `<div class="card"><div class="it" style="padding:0;border:0"><div class="av">${e(ini(x.shop||x.name))}</div><div><b>${e(x.shop||x.name)}</b><div class="mu">${e(x.name)} · ${e(x.phone)} · 📍 ${e(x.city||'—')}</div></div><span class="bd">★ ${avg(x.id)}</span>${D.bn.barbers[x.id]?'<span class="bd er">موقوف</span>':''}</div><div class="mu" style="margin:8px 0">${D.k.filter(k=>k.barberId===x.id&&st(k)!=='c').length} حجز · ${(x.services||[]).length} خدمة</div>
     <div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:8px">${ph_.map((u,i)=>`<div style="position:relative;flex:none"><img src="${u}" style="height:90px;border-radius:12px;display:block"><button class="btn d sm" style="position:absolute;top:4px;left:4px;padding:2px 8px;background:#000a" data-a="delph" data-v="${e(x.id)}|${i}">✕</button></div>`).join('')}</div>
@@ -168,6 +176,7 @@ function render(){
   if(ed&&ed.k===tab)b=editPanel()+b;
   app.innerHTML=shell('لوحة التحكم','مراقبة الحجوزات',b,TABS,tab,'م');
 }
+const supCard=()=>`<div class="card"><b>رقم واتساب الدعم</b><div class="mu" style="margin:4px 0 10px">يظهر للزبائن والحلاقين في زر الدعم، ويفتح محادثة واتساب مع هذا الرقم.</div><input class="inp" id="supn" inputmode="numeric" maxlength="11" placeholder="07xxxxxxxxx" value="${e(SUP)}"><button class="btn" data-a="supsave">حفظ الرقم</button></div>`;
 const apkCard=()=>`<div class="card"><b>ملف تطبيق الزبون (APK)</b><div class="mu" style="margin:4px 0 10px">${D.apk?e(D.apk.name)+' · '+(Math.round(D.apk.size/104857.6)/10)+' ميجا · إصدار '+e(D.apk.ver||1):'لا يوجد ملف مرفوع، والزبائن ما يشوفون زر التنزيل شغال.'}</div><input class="inp" type="file" id="apkf" accept=".apk,application/vnd.android.package-archive"><div class="row" style="margin-top:6px"><button class="btn" data-a="apkup">رفع الملف</button>${D.apk?'<button class="btn d" data-a="apkdel">حذف</button>':''}</div><div class="mu" id="apkpa" style="margin-top:8px"></div></div>`;
 const svcEdit=o=>`<h2>الخدمات</h2>${(o.services||[]).map((s,i)=>`<div class="it"><div>${e(s.n)} — ${e(s.p)}${s.vip?' (VIP)':''}</div><button class="btn d sm" data-a="adelsv" data-v="${i}">حذف</button></div>`).join('')||'<div class="mu">لا توجد خدمات</div>'}<h2>العروض</h2>${(o.offers||[]).map((x,i)=>`<div class="it"><div>${e(x.t)} (${e(x.pct)}%)</div><button class="btn d sm" data-a="adelof" data-v="${i}">حذف</button></div>`).join('')||'<div class="mu">لا توجد عروض</div>'}<button class="btn d sm" style="margin-top:10px" data-a="aclrslots">مسح كل المواعيد المفتوحة</button>`;
 const editPanel=()=>{if(!ed)return'';const o=(ed.k==='b'?D.b:D.c).find(x=>x.id===ed.id);if(!o)return'';
@@ -190,27 +199,27 @@ async function act(a,v){
   else if(a==='out'){TOK=null;sv('rt',null);render()}
   else if(a==='tab'){tab=v;ed=null;render();scrollTo(0,0)}
   else if(a==='fs'){fs=v;render()}
-  else if(a==='cx'){if(!confirm('إلغاء هذا الحجز؟'))return;await api('bookings/'+v,'PATCH',{status:'cancelled',by:'admin'});load()}
-  else if(a==='delk'){if(!confirm('حذف الحجز نهائياً؟'))return;await api('bookings/'+v,'DELETE');load()}
-  else if(a==='delr'){if(!confirm('حذف التقييم؟'))return;await api('ratings/'+v,'DELETE');load()}
-  else if(a==='banb'||a==='banc'){const col=a==='banb'?'barbers':'customers',cur=D.bn[col][v];if(!confirm(cur?'رفع الحظر عن هذا الحساب؟':'إيقاف وحظر هذا الحساب؟'))return;await api('bans/'+col+'/'+v,cur?'DELETE':'PUT',cur?undefined:true);toast(cur?'تم التفعيل':'تم الإيقاف');load()}
+  else if(a==='cx'){if(!await ask('إلغاء هذا الحجز؟'))return;await api('bookings/'+v,'PATCH',{status:'cancelled',by:'admin'});load()}
+  else if(a==='delk'){if(!await ask('حذف الحجز نهائياً؟'))return;await api('bookings/'+v,'DELETE');load()}
+  else if(a==='delr'){if(!await ask('حذف التقييم؟'))return;await api('ratings/'+v,'DELETE');load()}
+  else if(a==='banb'||a==='banc'){const col=a==='banb'?'barbers':'customers',cur=D.bn[col][v];if(!await ask(cur?'رفع الحظر عن هذا الحساب؟':'إيقاف وحظر هذا الحساب؟'))return;await api('bans/'+col+'/'+v,cur?'DELETE':'PUT',cur?undefined:true);toast(cur?'تم التفعيل':'تم الإيقاف');load()}
   else if(a==='saveloc'){const t=val('loc_'+v).trim();if(!t){await api('locations/'+v,'DELETE');toast('تم حذف الموقع');return load()}
     const m=t.split(/[,،\s]+/).map(Number);if(m.length<2||m.some(isNaN)||Math.abs(m[0])>90||Math.abs(m[1])>180)return toast('صيغة غير صحيحة، مثال: 33.3152, 44.3661');
     await api('locations/'+v,'PUT',{lat:m[0],lng:m[1]});toast('تم حفظ الموقع ✅');load()}
-  else if(a==='undev'){if(!confirm('فك ربط الجهاز؟ سيقدر المستخدم ينشئ حساباً جديداً من نفس الجهاز'))return;await api('devices/'+v,'DELETE');toast('تم فك الربط ✅')}
+  else if(a==='undev'){if(!await ask('فك ربط الجهاز؟ سيقدر المستخدم ينشئ حساباً جديداً من نفس الجهاز'))return;await api('devices/'+v,'DELETE');toast('تم فك الربط ✅')}
   else if(a==='edit'){const[k,id]=v.split('|');ed={k,id};render();scrollTo(0,0)}
   else if(a==='canceledit'){ed=null;render()}
   else if(a==='saveedit'){const name=val('en').trim(),pin=val('ep').trim(),col=ed.k==='b'?'barbers':'customers';
     if(!name)return toast('الاسم مطلوب');if(pin&&pin.length<4)return toast('الرمز 4 خانات على الأقل');
     const p={name};if(ed.k==='b'){p.shop=val('es').trim();p.city=val('ec').trim()}
     await api(col+'/'+ed.id,'PATCH',p);
-    if(pin)await api('auth/users/'+ed.id,'PUT',await hash(ed.id+pin));
+    if(pin)await api('auth/users/'+ed.id,'PUT',await hash(ed.id+latin(pin)));
     ed=null;toast('تم الحفظ ✅');load()}
   else if(a==='adelsv'){const o=D.b.find(x=>x.id===ed.id);await api('barbers/'+ed.id,'PATCH',{services:(o.services||[]).filter((_,i)=>i!==+v)});load()}
   else if(a==='adelof'){const o=D.b.find(x=>x.id===ed.id);await api('barbers/'+ed.id,'PATCH',{offers:(o.offers||[]).filter((_,i)=>i!==+v)});load()}
-  else if(a==='aclrslots'){if(!confirm('مسح كل المواعيد المفتوحة لهذا الحلاق؟'))return;await api('barbers/'+ed.id,'PATCH',{slots:null});toast('تم المسح');load()}
+  else if(a==='aclrslots'){if(!await ask('مسح كل المواعيد المفتوحة لهذا الحلاق؟'))return;await api('barbers/'+ed.id,'PATCH',{slots:null});toast('تم المسح');load()}
   else if(a==='delacc'){const[k,id]=v.split('|'),isB=k==='b',o=(isB?D.b:D.c).find(x=>x.id===id);
-    if(!confirm('حذف حساب '+(o?o.name:id)+' نهائياً؟ سيتم إلغاء حجوزاته القادمة، ولا يمكن التراجع.'))return;
+    if(!await ask('حذف حساب '+(o?o.name:id)+' نهائياً؟ سيتم إلغاء حجوزاته القادمة، ولا يمكن التراجع.'))return;
     toast('جاري الحذف…');
     const mine=D.k.filter(b=>(isB?b.barberId:b.customerId)===id&&b.status!=='cancelled'&&b.status!=='done'&&b.slot>=now());
     await Promise.all(mine.map(b=>api('bookings/'+b.id,'PATCH',{status:'cancelled',by:'admin'})));
@@ -218,13 +227,14 @@ async function act(a,v){
     if(isB){t.push(api('photos/'+id,'DELETE'),api('locations/'+id,'DELETE'));D.r.filter(r=>r.barberId===id).forEach(r=>t.push(api('ratings/'+r.id,'DELETE')))}
     if(!(isB?D.c:D.b).some(x=>x.id===id)){t.push(api('auth/users/'+id,'DELETE'));if(o&&o.dev)t.push(api('devices/'+o.dev,'DELETE'))}
     await Promise.all(t);ed=null;toast('تم حذف الحساب');load()}
+  else if(a==='supsave'){const n=latin(val('supn')).replace(/\D/g,'');if(n&&!/^07\d{9}$/.test(n))return toast('اكتب الرقم بصيغة 07xxxxxxxxx');if(n)await api('settings/support','PUT',n);else await api('settings/support','DELETE');SUP=n;toast('تم الحفظ ✅');render()}
   else if(a==='apkup'){const f=$('#apkf')&&$('#apkf').files[0];if(!f)return toast('اختر ملف APK أولاً');if(!/\.apk$/i.test(f.name))return toast('الملف لازم يكون بصيغة APK');
     const CH=384*1024,n=Math.ceil(f.size/CH),ts=Date.now(),p=$('#apkpa'),old=D.apk&&D.apk.ts;
     for(let i=0;i<n;i++){const s=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f.slice(i*CH,(i+1)*CH))});await api('apk/files/'+ts+'/'+i,'PUT',s);if(p)p.textContent='جاري الرفع… '+Math.round((i+1)/n*100)+'%'}
     await api('apk/meta','PUT',{name:f.name,size:f.size,n,ts,ver:(D.apk&&+D.apk.ver||0)+1,at:Date.now()});
     if(old)try{await api('apk/files/'+old,'DELETE')}catch(x){}
     toast('تم رفع الملف');load()}
-  else if(a==='apkdel'){if(!confirm('حذف ملف APK؟ سيتوقف زر التنزيل عند الزبائن.'))return;const o=D.apk&&D.apk.ts;await api('apk/meta','DELETE');if(o)try{await api('apk/files/'+o,'DELETE')}catch(x){}toast('تم الحذف');load()}
+  else if(a==='apkdel'){if(!await ask('حذف ملف APK؟ سيتوقف زر التنزيل عند الزبائن.'))return;const o=D.apk&&D.apk.ts;await api('apk/meta','DELETE');if(o)try{await api('apk/files/'+o,'DELETE')}catch(x){}toast('تم الحذف');load()}
   else if(a==='delph'){const[id,i]=v.split('|');await api('photos/'+id,'PUT',(D.p[id]||[]).filter((_,j)=>j!==+i));load()}
 }
 {const _r=render;render=function(){const y=window.scrollY;_r();window.scrollTo(0,y)}}
