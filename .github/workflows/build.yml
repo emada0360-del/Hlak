@@ -1,10 +1,21 @@
 name: Build signed APKs
 on: [push, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - name: Check JS syntax of the web pages
+        run: |
+          for f in customer barber admin; do
+            python3 -c "import re,sys;s=open('$f.html',encoding='utf-8').read();open('/tmp/$f.js','w',encoding='utf-8').write('\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>',s,re.S)))"
+            node --check /tmp/$f.js
+          done
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v3
@@ -13,6 +24,7 @@ jobs:
         env:
           KS_PASS: ${{ secrets.KS_PASS }}
         run: |
+          if [ -z "$KS_PASS" ]; then echo "::error::Secret KS_PASS is missing (Settings > Secrets and variables > Actions)"; exit 1; fi
           unzip -q android-project.zip
           cp barber.html android/app/src/barber/assets/app.html
           cp customer.html android/app/src/customer/assets/app.html
@@ -25,3 +37,4 @@ jobs:
         with:
           name: signed-apks
           path: android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
