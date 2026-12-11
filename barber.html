@@ -59,7 +59,8 @@ h2{font-size:16px;margin:18px 0 8px}
 .sel{display:flex;gap:12px;align-items:center;padding:13px;margin:8px 0;border:1px solid var(--bd);border-radius:14px;background:var(--s1);cursor:pointer}
 .sel.on{border-color:var(--pr);background:var(--tint2)}.sel>div{flex:1}
 .sk{height:90px;border-radius:16px;margin:12px 0;background:linear-gradient(90deg,var(--s2),var(--bd),var(--s2));background-size:200% 100%;animation:sk 1.2s infinite}@keyframes sk{to{background-position:-200% 0}}
-.card,.btn,.chip{transition:transform .12s}.card:active,.btn:active,.chip:active{transform:scale(.98)}
+.card,.btn,.chip{transition:transform .12s}.card[data-a]:active,.btn:active,.chip:active,.tm:active,.day:active{transform:scale(.98)}
+.kb .nav,.kb .sticky{display:none}
 .i{vertical-align:-3px;margin-inline-end:4px}.btn .i,.chip .i{margin-inline-end:6px}.empty .i{display:block;width:40px;height:40px;margin:0 auto 10px;opacity:.45}.hero .i{vertical-align:-4px}.hero:after{content:none}
 #gate{position:fixed;inset:0;z-index:99;background:var(--bg);display:grid;place-items:center;padding:28px;text-align:center}
 .mdl{position:fixed;inset:0;z-index:98;background:rgba(20,24,22,.45);display:grid;place-items:center;padding:24px}.mdc{background:var(--s1);border-radius:18px;padding:20px;max-width:340px;width:100%;box-shadow:var(--sh)}.mdc p{margin:0 0 16px;font-weight:700;font-size:16px;line-height:1.6}.mdc .btn.d{background:var(--er);color:#fff;border-color:var(--er)}
@@ -85,7 +86,7 @@ h2{font-size:16px;margin:18px 0 8px}
 const DB='https://halk-64ee9-default-rtdb.europe-west1.firebasedatabase.app';
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s),val=i=>($('#'+i)||{}).value||'',app=$('#app');
-const api=(p,m='GET',b)=>fetch(DB+'/'+p+'.json'+(window.TOK?'?auth='+window.TOK:''),{method:m,headers:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const api=(p,m='GET',b)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);return fetch(DB+'/'+p+'.json'+(window.TOK?'?auth='+window.TOK:''),{method:m,headers:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b),signal:c.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).finally(()=>clearTimeout(t))};
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const toast=m=>{const t=$('#t');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)};
 const sv=(k,v)=>{try{if(k==='ph'&&v!==undefined&&window.Android)Android.setUser(v||'');return v===undefined?localStorage.getItem(k):v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(x){}};
@@ -120,7 +121,10 @@ const waNum=s=>{s=latin(s).replace(/\D/g,'');return s.startsWith('07')&&s.length
 const supBtn=()=>`<a class="supbtn btn g" target="_blank" rel="noopener" href="${SUP?'https://wa.me/'+waNum(SUP):'#'}" style="${SUP?'':'display:none;'}margin-top:10px">${ic('chat')}الدعم — هل لديك مشكلة؟ تواصل معنا</a>`;
 api('settings/support').then(v=>{SUP=v||'';document.querySelectorAll('.supbtn').forEach(a=>{a.href='https://wa.me/'+waNum(SUP);a.style.display=SUP?'':'none'})}).catch(()=>{});
 const ask=(msg,ok='تأكيد',no='تراجع')=>new Promise(res=>{const d=document.createElement('div');d.className='mdl';d.innerHTML=`<div class="mdc"><p>${e(msg)}</p><div class="row"><button class="btn d" id="mo">${e(ok)}</button><button class="btn g" id="mx">${e(no)}</button></div></div>`;document.body.appendChild(d);const done=v=>{d.remove();res(v)};d.querySelector('#mo').onclick=()=>done(true);d.querySelector('#mx').onclick=()=>done(false);d.onclick=ev=>{if(ev.target===d)done(false)}});
+document.addEventListener('focusin',ev=>{if(ev.target.matches&&ev.target.matches('input,select,textarea'))document.body.classList.add('kb')});
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('input,select,textarea'))document.body.classList.remove('kb')},120));
 window.checkNotif=gate;document.addEventListener('visibilitychange',gate);setInterval(gate,2500);setTimeout(gate,200);
+const VER='2026.12.11';
 let AV='';
 const shell=(title,sub,body,tabs,cur,name)=>`<div class="app"><div class="hdr"><div class="av"${AV?` style="background:url(${AV}) center/cover;color:transparent"`:''}>${e(ini(name))}</div><h1>${title}<small>${sub}</small></h1></div><div class="pg">${body}</div></div><div class="nav"><div>${tabs.map(t=>`<button class="${cur===t[0]?'on':''}" data-a="tab" data-v="${t[0]}"><span>${IC[t[2].replace(/\uFE0F/g,'')]||t[2]}</span>${t[1]}</button>`).join('')}</div></div>`;
 const authScreen=(sub,href,txt)=>`<div class="auth"><div class="logo">✂</div><h1 style="margin:0;font-size:26px">${APPNAME}</h1><p class="mu" style="margin:4px 0 18px">${sub}</p>
@@ -153,7 +157,7 @@ async function auth(kind,m,extra){
 }
 document.addEventListener('click',async x=>{const t=x.target.closest('[data-a]');if(!t)return;
   if(t.dataset.a==='mode'){const p=val('ph'),n=val('nm');mode=t.dataset.v;render();$('#ph').value=p;return}
-  if(window._busy)return;window._busy=1;try{await act(t.dataset.a,t.dataset.v)}catch(err){toast('تعذّر الاتصال بالسيرفر')}finally{window._busy=0}});
+  if(window._busy)return;window._busy=1;const w1=setTimeout(()=>toast('جاري التنفيذ…'),600),w2=setTimeout(()=>{window._busy=0},45000);try{await act(t.dataset.a,t.dataset.v)}catch(err){toast('تعذّر الاتصال بالسيرفر، حاول مرة ثانية')}finally{clearTimeout(w1);clearTimeout(w2);window._busy=0}});
 const APPNAME='تطبيق الحلاق';
 let ph=sv('ph'),me=null,books=[],tab='h',selD=today(),rats=[];const cust=new Set();let lastSig='',saving=0,mypics={},qd={};
 const TABS=[['h','الرئيسية','🏠'],['s','الخدمات','✂️'],['t','المواعيد','🕒'],['q','الدور','🔢'],['p','حسابي','👤']];
@@ -215,7 +219,7 @@ function render(){
     <button class="btn" style="margin-top:8px" data-a="quick">فتح المواعيد</button></div>
     <div class="mu">الأوقات المحجوزة تظهر مشطوبة ولا يمكن تعديلها، والأوقات القديمة تنحذف تلقائياً</div>`}
   else b=`<div class="card"><b>${e(me.name)}</b><div class="mu">${e(me.phone)}</div></div><div class="card"><h2 style="margin-top:0">بيانات الصالون</h2><input class="inp" id="shop" placeholder="اسم الصالون" value="${e(me.shop)}"><input class="inp" id="city" placeholder="المدينة / المنطقة" value="${e(me.city)}"><button class="btn" data-a="shop">حفظ</button></div>${picsCard()}${featCard()}
-  ${supBtn()}<button class="btn d" data-a="out">تسجيل الخروج</button>`;
+  ${supBtn()}<button class="btn d" data-a="out">تسجيل الخروج</button><div class="mu" style="text-align:center;margin:14px 0">الإصدار ${VER}</div>`;
   app.innerHTML=shell('لوحة الحلاق',e(me.shop||me.name),b,(FEAT.q===0?TABS.filter(t=>t[0]!=='q'):TABS),tab,me.shop||me.name);
 }
 document.addEventListener('change',async x=>{const t=x.target;if(t.id==='sd'&&t.value){selD=t.value;render()}
