@@ -85,6 +85,7 @@ h2{font-size:16px;margin:18px 0 8px}
 <script>
 const DB='https://halk-64ee9-default-rtdb.europe-west1.firebasedatabase.app';
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeImg=s=>/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(String(s||''))||/^https:\/\/[^\s"'()<>\\]+$/.test(String(s||''))?String(s):'';
 const $=s=>document.querySelector(s),val=i=>($('#'+i)||{}).value||'',app=$('#app');
 const api=(p,m='GET',b)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);return fetch(DB+'/'+p+'.json'+(window.TOK?'?auth='+window.TOK:''),{method:m,headers:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b),signal:c.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).finally(()=>clearTimeout(t))};
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -184,7 +185,7 @@ async function load(){if(!ph)return render();me=await api('customers/'+ph);if(!m
 const free=b=>(b.slots||[]).filter(s=>s>=now()&&!books.some(k=>k.barberId===b.id&&k.slot===s&&k.status!=='cancelled')).sort();
 const rt=b=>{const r=rats.filter(x=>x.barberId===b.id);return{n:r.length,a:r.length?r.reduce((s,x)=>s+x.stars,0)/r.length:0}};
 const star=b=>{const t=rt(b);return t.n?`<span class="bd">★ ${t.a.toFixed(1)} (${t.n})</span>`:''};
-const cov=id=>((pics||{})[id]||{}).cover||ph0(id),avt=id=>((pics||{})[id]||{}).avatar;
+const cov=id=>safeImg(((pics||{})[id]||{}).cover||ph0(id)),avt=id=>safeImg(((pics||{})[id]||{}).avatar);
 const avs=(id)=>avt(id)?` style="background:url(${avt(id)}) center/cover;color:transparent"`:'';
 const ph0=id=>((photos&&photos[id])||[])[0];
 const hasVip=b=>(b.services||[]).some(s=>s.vip);
@@ -240,6 +241,10 @@ function detail(){const b=barbers.find(x=>x.id===selB);if(!b){selB=null;return r
   ${rats.filter(x=>x.barberId===b.id).length?'<h2>آراء الزبائن</h2>'+rats.filter(x=>x.barberId===b.id).sort((x,y)=>y.ts-x.ts).slice(0,5).map(x=>`<div class="card"><b style="color:var(--g1)">${'★'.repeat(x.stars)}</b> <span class="mu">${e(x.customerName)}</span><div>${e(x.comment)}</div></div>`).join(''):''}<div style="height:80px"></div></div></div><div class="sticky"><div><div style="flex:1"><div class="mu">الإجمالي${c.pct?' (خصم '+c.pct+'%)':''}</div><b>${s?c.v:'—'}</b></div><button class="btn" style="flex:2" data-a="${bmode==='queue'?'qjoin':'book'}" ${bmode==='queue'&&mineQ?'disabled':''}>${bmode==='queue'?'احجز رقمي':'تأكيد الحجز'}</button></div></div>`}
 document.addEventListener('input',x=>{if(x.target.id==='q'){q=x.target.value;$('#ls').innerHTML=list()}else if(x.target.id==='hadr')haddr=x.target.value});
 document.addEventListener('change',x=>{const t=x.target;if(t.id==='rsel'){rep=+t.value;render()}else if(t.id==='rcnt')repN=+t.value});
+const claim=async(id,o)=>{const u=DB+'/bookings/'+id+'.json'+(window.TOK?'?auth='+window.TOK:'');
+  try{const g=await fetch(u,{headers:{'X-Firebase-ETag':'true'}});if(g.ok){const et=g.headers.get('ETag'),cur=await g.json();if(cur&&cur.status!=='cancelled')return false;
+    if(et){const p=await fetch(u,{method:'PUT',headers:{'Content-Type':'application/json','if-match':et},body:JSON.stringify(o)});if(p.status===412)return false;if(p.ok)return true}}}catch(x){}
+  await api('bookings/'+id,'PUT',o);const v=await api('bookings/'+id);return !!v&&v.customerId===o.customerId};
 async function act(a,v){
   if(a==='login'||a==='signup'){const p=await auth('customers',a);if(p){ph=p;await load()}}
   else if(a==='out'){ph=null;me=null;sv('ph',null);render()}
@@ -276,7 +281,7 @@ async function act(a,v){
       if(ex&&ex.status!=='cancelled'){if(i===0){await load();return toast('الموعد انحجز، اختر غيره')}skipped++;continue}
       const fr=i===0&&wantFree,cc=calc(b,+s.p,sl.slice(0,10),hm,fr),o={barberId:selB,barberName:b.shop||b.name,customerId:ph,customerName:me.name,phone:ph,slot:sl,service:s.n,price:cc.v};
       if(hm){o.home=1;o.addr=haddr.trim()}if(fr)o.free=1;if(gid)o.rep=gid;
-      await api('bookings/'+id,'PUT',o);made++}
+      if(!(await claim(id,o))){if(i===0){await load();return toast('الموعد انحجز، اختر غيره')}skipped++;continue}made++}
     if(wantFree&&made>0)await api('loyalty/'+selB+'/'+ph+'/u','PUT',(loyD.u||0)+1);
     if(hm&&haddr.trim()&&haddr.trim()!==me.addr)api('customers/'+ph,'PATCH',{addr:haddr.trim()}).catch(()=>{});
     selB=null;tab='b';toast(made>1||skipped?'تم حجز '+made+' موعد'+(skipped?' وتخطّي '+skipped+' غير متاح':''):'تم الحجز ✅');await load()}
