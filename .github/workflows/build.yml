@@ -31,8 +31,20 @@ jobs:
           cp google-services-barber.json android/app/src/barber/google-services.json
           cp google-services-customer.json android/app/src/customer/google-services.json
           openssl enc -d -aes-256-cbc -pbkdf2 -in halak.jks.enc -out "$GITHUB_WORKSPACE/halak.jks" -pass env:KS_PASS
+          OWNER=$(echo "${{ github.repository_owner }}" | tr 'A-Z' 'a-z')
+          export PAGES_URL="https://$OWNER.github.io/${{ github.event.repository.name }}"
+          echo "Pages URL used for auto-updates: $PAGES_URL"
           cd android
           KS_PATH="$GITHUB_WORKSPACE/halak.jks" KS_ALIAS=halak gradle assembleRelease --no-daemon
+      - name: Show version and signing certificate of each APK
+        run: |
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
+          for f in $(find android/app/build/outputs/apk -name '*.apk'); do
+            echo "### $f" | tee -a "$GITHUB_STEP_SUMMARY"
+            "$AAPT" dump badging "$f" | grep -m1 "^package:" | tee -a "$GITHUB_STEP_SUMMARY"
+            "$AS" verify --print-certs "$f" | grep -E "SHA-256 digest" | head -1 | tee -a "$GITHUB_STEP_SUMMARY"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: signed-apks
