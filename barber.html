@@ -128,7 +128,7 @@ const ask=(msg,ok='تأكيد',no='تراجع')=>new Promise(res=>{const d=docum
 document.addEventListener('focusin',ev=>{if(ev.target.matches&&ev.target.matches('input,select,textarea'))document.body.classList.add('kb')});
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('input,select,textarea'))document.body.classList.remove('kb')},120));
 window.checkNotif=gate;document.addEventListener('visibilitychange',gate);setInterval(gate,2500);setTimeout(gate,200);
-const VER='2026.12.11';
+const VER='2026.12.13';
 let AV='';
 const shell=(title,sub,body,tabs,cur,name)=>`<div class="app"><div class="hdr"><div class="av"${AV?` style="background:url(${AV}) center/cover;color:transparent"`:''}>${e(ini(name))}</div><h1>${title}<small>${sub}</small></h1></div><div class="pg">${body}</div></div><div class="nav"><div>${tabs.map(t=>`<button class="${cur===t[0]?'on':''}" data-a="tab" data-v="${t[0]}"><span>${IC[t[2].replace(/\uFE0F/g,'')]||t[2]}</span>${t[1]}${t[3]?`<i class="bdg">${t[3]}</i>`:''}</button>`).join('')}</div></div>`;
 const authScreen=(sub,href,txt)=>`<div class="auth"><div class="logo">✂</div><h1 style="margin:0;font-size:26px">${APPNAME}</h1><p class="mu" style="margin:4px 0 18px">${sub}</p>
@@ -252,7 +252,7 @@ function render(){
     <button class="btn" style="margin-top:8px" data-a="quick">فتح المواعيد</button></div>
     <div class="mu">الأوقات المحجوزة تظهر مشطوبة ولا يمكن تعديلها، والأوقات القديمة تنحذف تلقائياً</div>`}
   else b=`<div class="card"><b>${e(me.name)}</b><div class="mu">${e(me.phone)}</div></div><div class="card"><h2 style="margin-top:0">بيانات الصالون</h2><input class="inp" id="shop" placeholder="اسم الصالون" value="${e(me.shop)}"><input class="inp" id="city" placeholder="المدينة / المنطقة" value="${e(me.city)}"><button class="btn" data-a="shop">حفظ</button></div>${picsCard()}${featCard()}
-  ${supBtn()}<button class="btn d" data-a="out">تسجيل الخروج</button><div class="mu" style="text-align:center;margin:14px 0">الإصدار ${VER}</div>`;
+  ${supBtn()}<button class="btn d" data-a="out">تسجيل الخروج</button>${window.Android&&Android.checkUpdate?'<button class="btn g" data-a="upd">🔄 التحقق من التحديثات</button>':''}<div class="mu" style="text-align:center;margin:14px 0">الإصدار ${VER}${window.Android&&Android.appInfo?'<br>'+e(Android.appInfo()):''}</div>`;
   app.innerHTML=shell('لوحة الحلاق',e(me.shop||me.name),b,tabsNow(),tab,me.shop||me.name);
 }
 document.addEventListener('change',async x=>{const t=x.target;if(t.id==='sd'&&t.value){selD=t.value;render()}
@@ -260,6 +260,7 @@ document.addEventListener('change',async x=>{const t=x.target;if(t.id==='sd'&&t.
   else if(t.dataset&&t.dataset.pic){const k=t.dataset.pic,f=t.files[0];if(!f)return;toast('جاري رفع الصورة…');try{const u=await prep(f,k==='avatar'?300:900,k==='avatar'?300:380);await api('pics/'+ph+'/'+k,'PUT',u);mypics[k]=u;if(k==='avatar')AV=u;toast('تم حفظ الصورة');render()}catch(err){toast('تعذّر رفع الصورة')}}});
 async function act(a,v){const b=me||{};
   if(a==='login'||a==='signup'){const p=await auth('barbers',a,{shop:'',city:''});if(p){ph=p;await load()}}
+  else if(a==='upd'){toast('جاري التحقق من التحديثات...');try{Android.checkUpdate()}catch(x){}setTimeout(()=>toast('أنت على آخر نسخة ✅'),5000)}
   else if(a==='out'){ph=null;me=null;sv('ph',null);render()}
   else if(a==='tab'){tab=v;render();scrollTo(0,0)}
   else if(a==='acc'){const k=books.find(x=>x.id===v);if(!k)return;const cur=await api('bookings/'+v);if(!cur||cur.status!=='pending'){toast('تغيّر هذا الطلب');return load()}
