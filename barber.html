@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3f2ef">
+<link rel="manifest" href="barber.webmanifest">
+<link rel="apple-touch-icon" href="icon-barber-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="تطبيق الحلاق">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f5f2ec;--s1:#ffffff;--s2:#efebe3;--bd:#e2dccf;--tx:#1c2420;--mu:#7a796f;--pr:#14403a;--pr2:#f7f3ea;--g1:#bf5530;--g2:#bf5530;--gr:#14403a;--tint:rgba(191,85,48,.10);--tint2:rgba(20,64,58,.07);--ok:#1e8a5a;--er:#c0392b;--sh:0 1px 2px rgba(28,36,32,.06),0 4px 14px rgba(28,36,32,.04)}
@@ -302,5 +308,6 @@ window.goBack=()=>{if(ph&&tab!=='a'){tab='a';render();return true}return false};
 setInterval(()=>{if(ph&&!document.activeElement.matches('input,select'))load().catch(()=>{})},8000);
 load().catch(()=>app.innerHTML='<div class="empty">تعذّر الاتصال بقاعدة البيانات</div>');
 </script>
+<script>if(!window.Android){var s=document.createElement('script');s.src='pwa.js';document.head.appendChild(s)}</script>
 </body>
 </html>

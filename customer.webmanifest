@@ -1,0 +1,24 @@
+{
+ "name": "حجز الزبون",
+ "short_name": "حجز الزبون",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./customer.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#f5f2ec",
+ "theme_color": "#f5f2ec",
+ "icons": [
+  {
+   "src": "icon-customer-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-customer-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
