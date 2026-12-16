@@ -85,11 +85,33 @@ h2{font-size:16px;margin:18px 0 8px}
 .sw:after{content:'';position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:right .2s}
 .sw.on{background:var(--pr)}.sw.on:after{right:23px}
 #t{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:11px 18px;border-radius:12px;display:none;z-index:9;font-weight:700}
+
+/* ===== حركات بسيطة ===== */
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.82)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(208,52,44,.45)}50%{box-shadow:0 0 0 6px rgba(208,52,44,0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.go .pg>*,.go .auth>*{animation:up .42s cubic-bezier(.2,.8,.2,1) both}
+.go .pg>*:nth-child(2),.go .auth>*:nth-child(2){animation-delay:.05s}
+.go .pg>*:nth-child(3),.go .auth>*:nth-child(3){animation-delay:.1s}
+.go .pg>*:nth-child(4){animation-delay:.15s}.go .pg>*:nth-child(5){animation-delay:.2s}
+.go .pg>*:nth-child(6){animation-delay:.24s}.go .pg>*:nth-child(7){animation-delay:.28s}.go .pg>*:nth-child(8){animation-delay:.32s}
+.btn,.chip,.nav button,.sel,.day,.tm,.card{transition:transform .12s ease,background-color .2s,box-shadow .2s,opacity .2s}
+.btn:active,.chip:active,.nav button:active,.sel:active,.day:active,.tm:active{transform:scale(.96)}
+.nav button.on>span{animation:pop .35s ease}
+.tm.on,.day.on,.chip.on{animation:pop .28s ease}
+.bdg{animation:pulse 1.8s infinite}
+.mdl{animation:fadeIn .18s ease}.mdc{animation:rise .26s cubic-bezier(.2,.8,.2,1)}
+#t{animation:fadeIn .2s ease}
+.auth .logo{animation:float 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 <title>تطبيق الحلاق</title>
 </head>
 <body>
-<div id="app"><div class="pg" style="padding-top:80px"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
+<div id="app" class="go"><div class="pg" style="padding-top:80px"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
 <div id="t"></div>
 <script>
 const DB='https://halk-64ee9-default-rtdb.europe-west1.firebasedatabase.app';
@@ -138,15 +160,17 @@ const VER='2026.12.13';
 let AV='';
 const shell=(title,sub,body,tabs,cur,name)=>`<div class="app"><div class="hdr"><div class="av"${AV?` style="background:url(${AV}) center/cover;color:transparent"`:''}>${e(ini(name))}</div><h1>${title}<small>${sub}</small></h1></div><div class="pg">${body}</div></div><div class="nav"><div>${tabs.map(t=>`<button class="${cur===t[0]?'on':''}" data-a="tab" data-v="${t[0]}"><span>${IC[t[2].replace(/\uFE0F/g,'')]||t[2]}</span>${t[1]}${t[3]?`<i class="bdg">${t[3]}</i>`:''}</button>`).join('')}</div></div>`;
 const authScreen=(sub,href,txt)=>`<div class="auth"><div class="logo">✂</div><h1 style="margin:0;font-size:26px">${APPNAME}</h1><p class="mu" style="margin:4px 0 18px">${sub}</p>
-<div class="card"><div class="seg"><button class="${mode==='login'?'on':''}" data-a="mode" data-v="login">دخول</button><button class="${mode==='signup'?'on':''}" data-a="mode" data-v="signup">حساب جديد</button></div>
+<div class="card">
 <input class="inp" id="ph" placeholder="رقم الهاتف (07xxxxxxxxx)" inputmode="numeric" maxlength="11" autocomplete="tel"><input class="inp" id="pin" type="password" placeholder="الرمز السري (4 أرقام أو أكثر)" inputmode="numeric">
-${mode==='signup'?'<input class="inp" id="nm" placeholder="الاسم">':''}<button class="btn" style="margin-top:10px" data-a="${mode}">${mode==='login'?'تسجيل الدخول':'إنشاء الحساب'}</button></div>
+<button class="btn" style="margin-top:10px" data-a="login">تسجيل الدخول</button><div class="mu" style="margin-top:12px;text-align:center">حسابات الحلاقين تُنشأ من الإدارة فقط. إذا ما عندك حساب تواصل معنا.</div></div>
 ${supBtn()}</div>`;
 const devId=async()=>{try{const i=window.Android&&Android.deviceId&&Android.deviceId();if(i)return await hash('dev:'+i);let w=localStorage.getItem('wd');if(!w){w=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');localStorage.setItem('wd',w)}return await hash('web:'+w)}catch(x){return ''}};
 async function auth(kind,m,extra){
   const other=kind==='barbers'?'customers':'barbers';
   const ph=latin(val('ph')).replace(/\D/g,''),pin=latin(val('pin')),nm=val('nm').trim();
   if(!/^07\d{9}$/.test(ph))return toast('رقم الهاتف لازم يكون 11 رقم ويبدأ بـ 07');if(pin.length<4)return toast('الرمز السري 4 أرقام على الأقل');
+  if(window.PWA&&PWA.isIOS&&!PWA.standalone&&!window.Android&&!window._pwaOk){if(!await ask('إذا سجّلت الدخول من المتصفح سيرتبط حسابك بـ Safari، ولن تقدر تدخل من التطبيق المثبّت بعد ذلك. الأفضل تثبّت التطبيق أولاً ثم تسجّل دخولك منه.','أكمل من المتصفح','تثبيت التطبيق')){PWA.showInstall();return}window._pwaOk=1}
+  if(kind==='barbers'&&m!=='login')return toast('حسابات الحلاقين تُنشأ من الإدارة فقط');
   const h=await hash(ph+pin),cur=await api('auth/users/'+ph),mine=await api(kind+'/'+ph),dv=await devId();
   if(m==='signup'){
     if(cur&&cur!==h)return toast('الرقم مسجّل برمز مختلف، استخدم نفس الرمز');
@@ -159,19 +183,23 @@ async function auth(kind,m,extra){
   }else{
     if(!cur)return toast('لا يوجد حساب بهذا الرقم');
     if(cur!==h)return toast('الهاتف أو الرمز غير صحيح');
+    if(!mine)return toast('لا يوجد حساب حلاق بهذا الرقم. حسابات الحلاقين تُنشأ من الإدارة');
+    if(mine.dev&&dv&&mine.dev!==dv)return toast('هذا الحساب مرتبط بجهاز آخر، تواصل مع الدعم لفك الارتباط');
     if(dv){const d1=await api('devices/'+dv);if(d1&&d1!==ph)return toast('هذا الجهاز مرتبط بحساب آخر');if(!d1)await api('devices/'+dv,'PUT',ph)}
     if(mine&&dv&&!mine.dev)await api(kind+'/'+ph,'PATCH',{dev:dv});
-    if(!mine){const o=await api(other+'/'+ph);if(!o)return toast('لا يوجد حساب');await api(kind+'/'+ph,'PUT',{name:o.name,phone:ph,dev:o.dev||dv,...extra})}
+    
   }
   sv('ph',ph);return ph;
 }
 document.addEventListener('click',async x=>{const t=x.target.closest('[data-a]');if(!t)return;
   if(t.dataset.a==='mode'){const p=val('ph'),n=val('nm');mode=t.dataset.v;render();$('#ph').value=p;return}
+  if(['tab','open','back','flt'].includes(t.dataset.a))window._go=1;
   if(window._busy)return;window._busy=1;const w1=setTimeout(()=>toast('جاري التنفيذ…'),600),w2=setTimeout(()=>{window._busy=0},45000);try{await act(t.dataset.a,t.dataset.v)}catch(err){toast('تعذّر الاتصال بالسيرفر، حاول مرة ثانية')}finally{clearTimeout(w1);clearTimeout(w2);window._busy=0}});
 const APPNAME='تطبيق الحلاق';
 let ph=sv('ph'),me=null,books=[],allB=[],tab='a',selD=today(),rats=[];const cust=new Set();let lastSig='',saving=0,mypics={},qd={};
 const TABS=[['a','آخر النشاطات','🔔'],['h','الرئيسية','🏠'],['s','الخدمات','✂️'],['t','المواعيد','🕒'],['q','الدور','🔢'],['p','حسابي','👤']];
 async function load(){if(!ph)return render();if(saving)return;me=await api('barbers/'+ph);if(!me){ph=null;sv('ph',null);return render()}
+  if(me.dev){const dv0=window._dv||(window._dv=await devId());if(dv0&&me.dev!==dv0){ph=null;me=null;sv('ph',null);render();return toast('هذا الحساب مرتبط الآن بجهاز آخر. تواصل مع الدعم إذا غيّرت جوالك')}}
   me.banned=!!(await api('bans/barbers/'+ph));
   mypics=(await api('pics/'+ph))||{};AV=safeImg(mypics.avatar);
   {const t0=today(),ol=(me.slots||[]).filter(s=>s.slice(0,10)<t0);if(ol.length){me.slots=me.slots.filter(s=>s.slice(0,10)>=t0);api('barbers/'+ph,'PATCH',{slots:me.slots}).catch(()=>{})}}
@@ -217,8 +245,33 @@ const rejSheet=k=>new Promise(res=>{const fr=(me.slots||[]).filter(s=>s>=now()&&
 const stepOf=()=>+((me&&me.slotMin)||60);
 const gridTimes=()=>{const o=[];for(let m=9*60;m<=23*60;m+=stepOf())o.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));return o};
 const slotLbl=v=>v===60?'ساعة (موعد واحد بالساعة)':v===90?'ساعة ونصف':v+' دقيقة'+(60%v===0?' ('+(60/v)+' مواعيد بالساعة)':'');
+const cropImg=(src,aspect,outW,title)=>new Promise(res=>{const img=new Image();img.onerror=()=>res(null);img.onload=()=>{
+  const VW=Math.min(300,Math.floor((window.innerWidth||360)*.78)),VH=Math.round(VW/aspect),nw=img.naturalWidth,nh=img.naturalHeight,bs=Math.max(VW/nw,VH/nh);
+  let z=1,ox=(VW-nw*bs)/2,oy=(VH-nh*bs)/2;
+  const d=document.createElement('div');d.className='mdl';
+  d.innerHTML=`<div class="mdc" style="max-width:${VW+44}px;text-align:center"><b>${e(title||'حدّد الجزء الظاهر')}</b><div class="mu" style="margin:4px 0 12px">اسحب الصورة لتحريكها، وكبّرها بالمنزلق أو بإصبعين</div><div id="cv" style="position:relative;width:${VW}px;height:${VH}px;margin:0 auto;overflow:hidden;border-radius:14px;background:#111;touch-action:none;cursor:grab"><img id="ci" draggable="false" alt="" style="position:absolute;left:0;top:0;width:${nw}px;height:${nh}px;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-drag:none"><div style="position:absolute;inset:0;pointer-events:none;border-radius:14px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)"></div><div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff3 1px,transparent 1px) 0 33.3%/100% 33.3%,linear-gradient(90deg,#fff3 1px,transparent 1px) 33.3% 0/33.3% 100%;opacity:.7"></div></div><input type="range" id="cz" min="1" max="4" step="0.01" value="1" style="width:100%;margin:16px 0 8px"><div class="row"><button class="btn g" id="cn">إلغاء</button><button class="btn" id="co">حفظ</button></div></div>`;
+  document.body.appendChild(d);const ci=d.querySelector('#ci'),cv=d.querySelector('#cv'),cz=d.querySelector('#cz');ci.src=src;
+  const sc=()=>bs*z,fit=()=>{ox=Math.min(0,Math.max(VW-nw*sc(),ox));oy=Math.min(0,Math.max(VH-nh*sc(),oy))},draw=()=>{fit();ci.style.transform=`translate(${ox}px,${oy}px) scale(${sc()})`};
+  const zoomTo=(nz,ax,ay)=>{const s0=sc(),cx=(ax-ox)/s0,cy=(ay-oy)/s0;z=Math.min(4,Math.max(1,nz));ox=ax-cx*sc();oy=ay-cy*sc();cz.value=z;draw()};
+  draw();cz.oninput=()=>zoomTo(+cz.value,VW/2,VH/2);
+  const P=new Map();let pd=0;
+  cv.addEventListener('pointerdown',ev=>{try{cv.setPointerCapture(ev.pointerId)}catch(x){}P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(P.size===2){const[a,b]=[...P.values()];pd=Math.hypot(a.x-b.x,a.y-b.y)}cv.style.cursor='grabbing'});
+  cv.addEventListener('pointermove',ev=>{const p=P.get(ev.pointerId);if(!p)return;
+    if(P.size===2){P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const[a,b]=[...P.values()],nd=Math.hypot(a.x-b.x,a.y-b.y);if(pd>0){const r=cv.getBoundingClientRect();zoomTo(z*nd/pd,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}pd=nd}
+    else{ox+=ev.clientX-p.x;oy+=ev.clientY-p.y;P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});draw()}});
+  const up=ev=>{P.delete(ev.pointerId);pd=0;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',ev=>{ev.preventDefault();const r=cv.getBoundingClientRect();zoomTo(z*(ev.deltaY<0?1.1:.9),ev.clientX-r.left,ev.clientY-r.top)},{passive:false});
+  const done=v=>{d.remove();res(v)};
+  d.querySelector('#cn').onclick=()=>done(null);
+  d.querySelector('#co').onclick=()=>{const OH=Math.round(outW/aspect),c=document.createElement('canvas');c.width=outW;c.height=OH;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,outW,OH);
+    x.drawImage(img,-ox/sc(),-oy/sc(),VW/sc(),VH/sc(),0,0,outW,OH);let q=.86,u=c.toDataURL('image/jpeg',q);while(u.length>140000&&q>.4){q-=.1;u=c.toDataURL('image/jpeg',q)}done(u)};
+};img.src=src});
+const readFile=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>r(null);fr.readAsDataURL(f)});
+const PIC={avatar:[1,400,'حدّد الجزء الظاهر من صورتك'],cover:[900/380,900,'حدّد الجزء الظاهر من الغلاف']};
+const setPic=async(k,src)=>{const[a,w,t]=PIC[k],u=await cropImg(src,a,w,t);if(!u)return;toast('جاري حفظ الصورة…');try{await api('pics/'+ph+'/'+k,'PUT',u);mypics[k]=u;if(k==='avatar')AV=u;toast('تم حفظ الصورة ✅');render()}catch(err){toast('تعذّر رفع الصورة')}};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-recrop]');if(b&&mypics[b.dataset.recrop])setPic(b.dataset.recrop,mypics[b.dataset.recrop])});
 const prep=(f,w,h)=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const s=Math.max(w/i.width,h/i.height),dw=i.width*s,dh=i.height*s;c.getContext('2d').drawImage(i,(w-dw)/2,(h-dh)/2,dw,dh);let q=.82,u=c.toDataURL('image/jpeg',q);while(u.length>140000&&q>.4){q-=.1;u=c.toDataURL('image/jpeg',q)}ok(u)};i.onerror=no;i.src=r.result};r.onerror=no;r.readAsDataURL(f)});
-const picsCard=()=>`<div class="card"><b>صور الصالون</b><div class="mu" style="margin:4px 0 12px">صورتان فقط: صورة شخصية وصورة غلاف</div><div class="mu">الصورة الشخصية</div><div class="row" style="align-items:center;margin:6px 0 14px"><div class="av" style="width:64px;height:64px;flex:none;font-size:24px${mypics.avatar?`;background:url(${safeImg(mypics.avatar)}) center/cover;color:transparent`:''}">${e(ini(me.shop||me.name))}</div><label class="btn g sm" style="cursor:pointer;flex:none">اختيار صورة<input type="file" accept="image/*" hidden data-pic="avatar"></label>${mypics.avatar?'<button class="btn d sm" style="flex:none" data-a="rmpic" data-v="avatar">حذف</button>':''}</div><div class="mu">صورة الغلاف</div>${mypics.cover?`<img src="${safeImg(mypics.cover)}" style="width:100%;height:120px;object-fit:cover;border-radius:12px;margin:6px 0;display:block">`:'<div class="empty" style="padding:16px">لا توجد صورة غلاف</div>'}<div class="row"><label class="btn g sm" style="cursor:pointer;flex:none">اختيار صورة<input type="file" accept="image/*" hidden data-pic="cover"></label>${mypics.cover?'<button class="btn d sm" style="flex:none" data-a="rmpic" data-v="cover">حذف</button>':''}</div></div>`;
+const picsCard=()=>`<div class="card"><b>صور الصالون</b><div class="mu" style="margin:4px 0 12px">صورتان: صورة شخصية (مربعة) وصورة غلاف. بعد اختيار الصورة تحدّد الجزء الظاهر بنفسك.</div><div class="mu">الصورة الشخصية</div><div class="row" style="align-items:center;margin:6px 0 14px"><div class="av" style="width:64px;height:64px;flex:none;font-size:24px${mypics.avatar?`;background:url(${safeImg(mypics.avatar)}) center/cover;color:transparent`:''}">${e(ini(me.shop||me.name))}</div><label class="btn g sm" style="cursor:pointer;flex:none">${mypics.avatar?'تغيير الصورة':'إضافة صورة'}<input type="file" accept="image/*" hidden data-pic="avatar"></label>${mypics.avatar?'<button class="btn g sm" style="flex:none" data-recrop="avatar">✂ تعديل الإطار</button><button class="btn d sm" style="flex:none" data-a="rmpic" data-v="avatar">حذف</button>':''}</div><div class="mu">صورة الغلاف</div>${mypics.cover?`<img src="${safeImg(mypics.cover)}" style="width:100%;height:120px;object-fit:cover;border-radius:12px;margin:6px 0;display:block">`:'<div class="empty" style="padding:16px">لا توجد صورة غلاف</div>'}<div class="row"><label class="btn g sm" style="cursor:pointer;flex:none">${mypics.cover?'تغيير الصورة':'إضافة صورة'}<input type="file" accept="image/*" hidden data-pic="cover"></label>${mypics.cover?'<button class="btn g sm" style="flex:none" data-recrop="cover">✂ تعديل الإطار</button><button class="btn d sm" style="flex:none" data-a="rmpic" data-v="cover">حذف</button>':''}</div></div>`;
 const save=async p=>{me={...me,...p};await api('barbers/'+ph,'PATCH',p);render()};
 function render(){
   if(!ph)return app.innerHTML=authScreen('لوحة الحلاق — أدر أسعارك ومواعيدك');
@@ -263,7 +316,7 @@ function render(){
 }
 document.addEventListener('change',async x=>{const t=x.target;if(t.id==='sd'&&t.value){selD=t.value;render()}
   else if(t.id==='sm'){const v=+t.value;if([15,20,30,45,60].includes(v))await save({slotMin:v})}
-  else if(t.dataset&&t.dataset.pic){const k=t.dataset.pic,f=t.files[0];if(!f)return;toast('جاري رفع الصورة…');try{const u=await prep(f,k==='avatar'?300:900,k==='avatar'?300:380);await api('pics/'+ph+'/'+k,'PUT',u);mypics[k]=u;if(k==='avatar')AV=u;toast('تم حفظ الصورة');render()}catch(err){toast('تعذّر رفع الصورة')}}});
+  else if(t.dataset&&t.dataset.pic){const k=t.dataset.pic,f=t.files[0];t.value='';if(!f)return;const src=await readFile(f);if(!src)return toast('تعذّر قراءة الصورة');await setPic(k,src)}});
 async function act(a,v){const b=me||{};
   if(a==='login'||a==='signup'){const p=await auth('barbers',a,{shop:'',city:''});if(p){ph=p;await load()}}
   else if(a==='upd'){toast('جاري التحقق من التحديثات...');try{Android.checkUpdate()}catch(x){}setTimeout(()=>toast('أنت على آخر نسخة ✅'),5000)}
@@ -308,6 +361,8 @@ window.goBack=()=>{if(ph&&tab!=='a'){tab='a';render();return true}return false};
 setInterval(()=>{if(ph&&!document.activeElement.matches('input,select'))load().catch(()=>{})},8000);
 load().catch(()=>app.innerHTML='<div class="empty">تعذّر الاتصال بقاعدة البيانات</div>');
 </script>
-<script>if(!window.Android){var s=document.createElement('script');s.src='pwa.js';document.head.appendChild(s)}</script>
+<script>if(!window.Android){var s=document.createElement('script');s.src='pwa.js';document.head.appendChild(s)}
+(function(){const R=render;render=function(){R.apply(this,arguments);if(window._go){window._go=0;const a=document.getElementById('app');if(a){a.classList.remove('go');void a.offsetWidth;a.classList.add('go');setTimeout(()=>a.classList.remove('go'),900)}}};setTimeout(()=>{const a=document.getElementById('app');if(a)a.classList.remove('go')},1300)})();
+</script>
 </body>
 </html>
