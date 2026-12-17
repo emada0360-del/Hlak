@@ -164,6 +164,7 @@ const authScreen=(sub,href,txt)=>`<div class="auth"><div class="logo">✂</div><
 <input class="inp" id="ph" placeholder="رقم الهاتف (07xxxxxxxxx)" inputmode="numeric" maxlength="11" autocomplete="tel"><input class="inp" id="pin" type="password" placeholder="الرمز السري (4 أرقام أو أكثر)" inputmode="numeric">
 <button class="btn" style="margin-top:10px" data-a="login">تسجيل الدخول</button><div class="mu" style="margin-top:12px;text-align:center">حسابات الحلاقين تُنشأ من الإدارة فقط. إذا ما عندك حساب تواصل معنا.</div></div>
 ${supBtn()}</div>`;
+const multi=async()=>(await api('settings/multidev'))===1;
 const devId=async()=>{try{const i=window.Android&&Android.deviceId&&Android.deviceId();if(i)return await hash('dev:'+i);let w=localStorage.getItem('wd');if(!w){w=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');localStorage.setItem('wd',w)}return await hash('web:'+w)}catch(x){return ''}};
 async function auth(kind,m,extra){
   const other=kind==='barbers'?'customers':'barbers';
@@ -177,7 +178,7 @@ async function auth(kind,m,extra){
     if(mine)return toast('عندك حساب، سجّل دخول');
     if(!nm)return toast('اكتب الاسم');
     if(!dv)return toast('فعّل التخزين في المتصفح ثم أعد المحاولة');
-    const d0=await api('devices/'+dv);if(d0&&d0!==ph)return toast('هذا الجهاز مسجّل بحساب آخر');if(!d0)await api('devices/'+dv,'PUT',ph);
+    const d0=await api('devices/'+dv);if(d0&&d0!==ph&&!(await multi()))return toast('هذا الجهاز مسجّل بحساب آخر، تواصل مع الدعم');if(!d0)await api('devices/'+dv,'PUT',ph);
     if(!cur)await api('auth/users/'+ph,'PUT',h);
     await api(kind+'/'+ph,'PUT',{name:nm,phone:ph,dev:dv,...extra});
   }else{
@@ -185,7 +186,7 @@ async function auth(kind,m,extra){
     if(cur!==h)return toast('الهاتف أو الرمز غير صحيح');
     if(!mine)return toast('لا يوجد حساب حلاق بهذا الرقم. حسابات الحلاقين تُنشأ من الإدارة');
     if(mine.dev&&dv&&mine.dev!==dv)return toast('هذا الحساب مرتبط بجهاز آخر، تواصل مع الدعم لفك الارتباط');
-    if(dv){const d1=await api('devices/'+dv);if(d1&&d1!==ph)return toast('هذا الجهاز مرتبط بحساب آخر');if(!d1)await api('devices/'+dv,'PUT',ph)}
+    if(dv){const d1=await api('devices/'+dv);if(d1&&d1!==ph&&!(await multi()))return toast('هذا الجهاز مرتبط بحساب آخر، تواصل مع الدعم');if(!d1)await api('devices/'+dv,'PUT',ph)}
     if(mine&&dv&&!mine.dev)await api(kind+'/'+ph,'PATCH',{dev:dv});
     
   }
@@ -311,7 +312,7 @@ function render(){
     <button class="btn" style="margin-top:8px" data-a="quick">فتح المواعيد</button></div>
     <div class="mu">الأوقات المحجوزة تظهر مشطوبة ولا يمكن تعديلها، والأوقات القديمة تنحذف تلقائياً</div>`}
   else b=`<div class="card"><b>${e(me.name)}</b><div class="mu">${e(me.phone)}</div></div><div class="card"><h2 style="margin-top:0">بيانات الصالون</h2><input class="inp" id="shop" placeholder="اسم الصالون" value="${e(me.shop)}"><input class="inp" id="city" placeholder="المدينة / المنطقة" value="${e(me.city)}"><button class="btn" data-a="shop">حفظ</button></div>${picsCard()}${featCard()}
-  ${supBtn()}<button class="btn d" data-a="out">تسجيل الخروج</button>${window.Android&&Android.checkUpdate?'<button class="btn g" data-a="upd">🔄 التحقق من التحديثات</button>':''}<div class="mu" style="text-align:center;margin:14px 0">الإصدار ${VER}${window.Android&&Android.appInfo?'<br>'+e(Android.appInfo()):''}</div>`;
+  ${supBtn()}<button class="btn d" data-a="out">تسجيل الخروج</button>${window.Android?'':'<div id="pwa-notif"></div>'}${window.Android&&Android.checkUpdate?'<button class="btn g" data-a="upd">🔄 التحقق من التحديثات</button>':''}<div class="mu" style="text-align:center;margin:14px 0">الإصدار ${VER}${window.Android&&Android.appInfo?'<br>'+e(Android.appInfo()):''}</div>`;
   app.innerHTML=shell('لوحة الحلاق',e(me.shop||me.name),b,tabsNow(),tab,me.shop||me.name);
 }
 document.addEventListener('change',async x=>{const t=x.target;if(t.id==='sd'&&t.value){selD=t.value;render()}

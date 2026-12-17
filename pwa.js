@@ -7,11 +7,16 @@
   var role = /barber/i.test(location.pathname) ? 'barber' : 'customer';
   var ua = navigator.userAgent || '';
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var dm = function (m) { try { return window.matchMedia && matchMedia('(display-mode: ' + m + ')').matches; } catch (e) { return false; } };
+  // الدفع (Push) على الآيفون يظهر فقط داخل تطبيق الشاشة الرئيسية، فوجوده علامة موثوقة أنك داخل التطبيق المثبّت
+  var hasPush = ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
+  var standalone = navigator.standalone === true || dm('standalone') || dm('fullscreen') || dm('minimal-ui') || (isIOS && hasPush);
+  var iosV = (function () { var m = ua.match(/OS (\d+)[_.](\d+)/); return m ? [+m[1], +m[2]] : [0, 0]; })();
+  var iosOld = iosV[0] > 0 && (iosV[0] < 16 || (iosV[0] === 16 && iosV[1] < 4));
   var base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
   var tid = null;
 
-  window.PWA = { role: role, isIOS: isIOS, standalone: standalone };
+  window.PWA = { role: role, isIOS: isIOS, standalone: standalone, hasPush: hasPush };
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   function phone() { return (ls('ph') || '').replace(/\D/g, ''); }
@@ -79,12 +84,41 @@
       var cur = phone();
       if (cur !== last) { if (last && !cur) { del(last).catch(function () {}); ls('pwa_tok', null); } last = cur; }
       if (!cur) { var x = document.getElementById('pwa-push'); if (x) x.remove(); return; }
-      if (!standalone) return;
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { if (!(ls('pwa_tok') || '').startsWith(cur + ':')) register(c, false); }
+      if (!hasPush) return;
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { if (!(ls('pwa_tok') || '').startsWith(cur + ':')) register(c, false).then(function () { PWA.fill && PWA.fill(); }); }
       else if (typeof Notification !== 'undefined' && Notification.permission === 'default') pushButton(c);
     }
     sync(); tid = setInterval(sync, 4000);
   }
+
+
+  // ---------- بطاقة الإشعارات بتبويب "حسابي" (تشرح الحالة دائماً) ----------
+  var CFG; // undefined = جاري التحقق، null = غير مفعّلة من الإدارة
+  function ctx() { return 'iOS ' + (iosV[0] ? iosV[0] + '.' + iosV[1] : '؟') + ' · تطبيق مثبّت: ' + (standalone ? 'نعم' : 'لا') + ' · دعم الدفع: ' + (hasPush ? 'نعم' : 'لا') + ' · الإذن: ' + (('Notification' in window) ? Notification.permission : 'غير متاح') + ' · الإعداد: ' + (CFG ? 'موجود' : CFG === null ? 'ناقص' : '…'); }
+  function nstate() {
+    if (!isIOS || !phone()) return null;
+    if (!standalone) return { m: 'لتفعيل الإشعارات ثبّت التطبيق أولاً: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية» (وخلّ خيار Open as Web App مفعّلاً)، ثم افتحه من الأيقونة.', b: 'كيف أثبّت؟', f: function () { PWA.showInstall(); } };
+    if (!hasPush) return { m: iosOld ? 'جوالك ما يدعم إشعارات التطبيقات المثبّتة. يلزم iOS 16.4 أو أحدث.' : 'الإشعارات غير متاحة بهذه النسخة. احذف أيقونة التطبيق من الشاشة وأعد إضافتها من Safari، وخلّ خيار Open as Web App مفعّلاً.' };
+    if (CFG === undefined) return { m: 'جاري التحقق…' };
+    if (!CFG) return { m: 'الإدارة لم تفعّل إشعارات الآيفون بعد.' };
+    var pm = Notification.permission;
+    if (pm === 'denied') return { m: 'الإشعارات محظورة لهذا التطبيق. افتح إعدادات الآيفون ثم الإشعارات ثم اسم التطبيق وفعّلها.' };
+    if (pm === 'granted') return (ls('pwa_tok') || '').indexOf(phone() + ':') === 0 ? { ok: 1, m: '✅ الإشعارات مفعّلة على هذا الجهاز.' } : { m: 'الإذن ممنوح، جاري ربط هذا الجهاز بالإشعارات…', b: 'إعادة الربط', f: function () { register(CFG, true).then(fill); } };
+    return { m: 'فعّل الإشعارات حتى توصلك تنبيهات الحجوزات حتى لو التطبيق مغلق.', b: '🔔 تفعيل الإشعارات', f: function () { register(CFG, true).then(function () { fill(); }); } };
+  }
+  function fill() {
+    var h = document.getElementById('pwa-notif'); if (!h) return;
+    var st = nstate();
+    if (!st) { h.innerHTML = ''; h.removeAttribute('data-sig'); return; }
+    var sig = st.m + '|' + (st.b || '') + '|' + ctx();
+    if (h.getAttribute('data-sig') === sig) return;
+    h.setAttribute('data-sig', sig);
+    h.innerHTML = '<div class="card"><b>🔔 الإشعارات</b><div class="mu" style="margin:6px 0 ' + (st.b ? '10' : '4') + 'px">' + st.m + '</div>' + (st.b ? '<button class="btn" id="pwa-nb">' + st.b + '</button>' : '') + '<div class="mu" style="font-size:11px;direction:rtl;margin-top:8px;opacity:.7">' + ctx() + '</div></div>';
+    var b = h.querySelector('#pwa-nb'); if (b && st.f) b.onclick = st.f;
+  }
+  var ft = null;
+  function sched() { clearTimeout(ft); ft = setTimeout(fill, 60); }
+  window.PWA.fill = fill;
 
   // ---------- التحديث التلقائي: عند الرجوع للتطبيق نفحص هل تغيّرت الصفحة على GitHub ----------
   var curHash = null, hiddenAt = 0;
@@ -139,7 +173,12 @@
   function start() {
     installBanner();
     watchUpdates();
-    if (standalone) { backGesture(); cfg().then(function (c) { if (c) watch(c); }); }
+    if (standalone) backGesture();
+    if (isIOS || standalone) {
+      cfg().then(function (c) { CFG = c || null; if (c && hasPush) watch(c); fill(); });
+      try { new MutationObserver(sched).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+      setInterval(fill, 3000); fill();
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(start, 1200); });
   else setTimeout(start, 1200);
